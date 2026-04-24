@@ -13,11 +13,11 @@ import pytest
 from app.denoise.decision import DecisionEngine
 from app.denoise.engine import DenoiseEngine
 from app.denoise.metrics_recorder import MetricsRecorder
-from app.denoise._tmp_schemas import (
-    ActionType,
-    AssetImportance,
+from core.models import (
+    DenoiseActionEnum,
+    AssetImportanceEnum,
     NormalizedAlert,
-    Severity,
+    SeverityEnum,
 )
 from app.denoise.rule_loader import RuleLoader
 from app.denoise.rules.base import RuleContext
@@ -45,9 +45,9 @@ def _alert(**overrides) -> NormalizedAlert:
         process_name="",
         threat_category="exploit",
         rule_name="EDR_Exploit_Demo",
-        severity=Severity.MEDIUM,
+        severity=SeverityEnum.MEDIUM,
         confidence=0.7,
-        asset_importance=AssetImportance.MEDIUM,
+        asset_importance=AssetImportanceEnum.MEDIUM,
         attack_stage="exploitation",
     )
     base.update(overrides)
@@ -123,10 +123,10 @@ def test_severity_recalc_critical_asset_upgrades() -> None:
         params={"mode": "asset_upgrade", "delta": 1, "target_asset": ["Critical"]},
     )
     out = rule.apply(
-        _alert(severity=Severity.HIGH, asset_importance=AssetImportance.CRITICAL),
+        _alert(severity=SeverityEnum.HIGH, asset_importance=AssetImportanceEnum.CRITICAL),
         _ctx(),
     )
-    assert out.severity_override == Severity.CRITICAL
+    assert out.severity_override == SeverityEnum.CRITICAL
 
 
 def test_severity_recalc_off_hours_downgrade() -> None:
@@ -137,12 +137,12 @@ def test_severity_recalc_off_hours_downgrade() -> None:
     )
     alert = _alert(
         occurred_at=datetime(2026, 4, 24, 23, 0, 0),
-        severity=Severity.MEDIUM,
-        asset_importance=AssetImportance.LOW,
+        severity=SeverityEnum.MEDIUM,
+        asset_importance=AssetImportanceEnum.LOW,
     )
     ctx = _ctx()
     out = rule.apply(alert, ctx)
-    assert out.severity_override == Severity.LOW
+    assert out.severity_override == SeverityEnum.LOW
 
 
 def test_rule_loader_loads_twenty_plus_baseline_rules() -> None:
@@ -166,7 +166,7 @@ def test_engine_pipeline_suppressed_by_whitelist() -> None:
     engine = DenoiseEngine(loader=RuleLoader(RULES_YAML))
     alert = _alert(src_ip="10.0.100.5")
     result = engine.process(alert)
-    assert result.action == ActionType.SUPPRESSED
+    assert result.action == DenoiseActionEnum.SUPPRESSED
     assert any(h.rule_type == "whitelist" for h in result.matched_rules)
 
 
@@ -174,16 +174,16 @@ def test_engine_auto_remediation_low_severity() -> None:
     engine = DenoiseEngine(loader=RuleLoader(RULES_YAML))
     alert = _alert(
         alert_id="low-1",
-        severity=Severity.LOW,
+        severity=SeverityEnum.LOW,
         confidence=0.9,
-        asset_importance=AssetImportance.LOW,
+        asset_importance=AssetImportanceEnum.LOW,
         occurred_at=datetime(2026, 4, 24, 12, 30, 0),
         src_ip="172.16.1.1",
         rule_name="some_custom_rule",
         threat_category="misc",
     )
     result = engine.process(alert)
-    assert result.action == ActionType.AUTO_REMEDIATED
+    assert result.action == DenoiseActionEnum.AUTO_REMEDIATED
     assert result.confidence_score >= 0.8
 
 
@@ -191,15 +191,15 @@ def test_engine_escalated_for_critical() -> None:
     engine = DenoiseEngine(loader=RuleLoader(RULES_YAML))
     alert = _alert(
         alert_id="crit-1",
-        severity=Severity.CRITICAL,
-        asset_importance=AssetImportance.HIGH,
+        severity=SeverityEnum.CRITICAL,
+        asset_importance=AssetImportanceEnum.HIGH,
         src_ip="172.16.2.2",
         rule_name="custom_rule_crit",
         threat_category="exploit",
     )
     result = engine.process(alert)
-    assert result.action == ActionType.ESCALATED
-    assert result.severity_after == Severity.CRITICAL
+    assert result.action == DenoiseActionEnum.ESCALATED
+    assert result.severity_after == SeverityEnum.CRITICAL
 
 
 def test_engine_pipeline_p95_under_200ms() -> None:
@@ -234,12 +234,12 @@ def test_decision_queued_for_medium() -> None:
     engine = DecisionEngine()
     d = engine.decide(
         alert=_alert(),
-        severity_after=Severity.MEDIUM,
+        severity_after=SeverityEnum.MEDIUM,
         confidence_score=0.8,
         is_suppressed=False,
         ctx=_ctx(),
     )
-    assert d.action == ActionType.QUEUED
+    assert d.action == DenoiseActionEnum.QUEUED
 
 
 def test_duplicate_action_is_suppressed() -> None:
@@ -254,7 +254,7 @@ def test_duplicate_action_is_suppressed() -> None:
     )
     engine.process(a1)
     r2 = engine.process(a2)
-    assert r2.action == ActionType.SUPPRESSED
+    assert r2.action == DenoiseActionEnum.SUPPRESSED
     assert r2.is_suppressed is True
 
 

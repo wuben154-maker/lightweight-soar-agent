@@ -12,24 +12,24 @@ from datetime import datetime, timedelta
 
 from executors.base import Action, ExecutionResult, ExecutionStatus
 
-from ._tmp_schemas import ExecutionMode, SuggestedActionOut
+from core.models import ExecutionModeEnum, SuggestedActionResponse
 
 
 class DryRunManager:
     def __init__(self) -> None:
-        self._mode: ExecutionMode = ExecutionMode.DRY_RUN
-        self._suggestions: list[SuggestedActionOut] = []
+        self._mode: ExecutionModeEnum = ExecutionModeEnum.DRY_RUN
+        self._suggestions: list[SuggestedActionResponse] = []
         self._retention_days: int = 7
 
     @property
     def is_dry_run(self) -> bool:
-        return self._mode == ExecutionMode.DRY_RUN
+        return self._mode == ExecutionModeEnum.DRY_RUN
 
     @property
-    def mode(self) -> ExecutionMode:
+    def mode(self) -> ExecutionModeEnum:
         return self._mode
 
-    def set_mode(self, mode: ExecutionMode) -> None:
+    def set_mode(self, mode: ExecutionModeEnum) -> None:
         self._mode = mode
 
     def record_suggestion(
@@ -37,8 +37,8 @@ class DryRunManager:
         action: Action,
         risk_level: str = "Low",
         reason: str = "",
-    ) -> SuggestedActionOut:
-        suggestion = SuggestedActionOut(
+    ) -> SuggestedActionResponse:
+        suggestion = SuggestedActionResponse(
             suggestion_id=uuid.uuid4().hex,
             incident_id=action.incident_id or "",
             action_type=action.action_type.value,
@@ -65,7 +65,7 @@ class DryRunManager:
         self,
         incident_id: str | None = None,
         limit: int = 100,
-    ) -> list[SuggestedActionOut]:
+    ) -> list[SuggestedActionResponse]:
         cutoff = datetime.utcnow() - timedelta(days=self._retention_days)
         results = [s for s in self._suggestions if s.created_at >= cutoff]
         if incident_id:

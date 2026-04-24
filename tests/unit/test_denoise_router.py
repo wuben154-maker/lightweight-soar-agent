@@ -15,10 +15,10 @@ from fastapi.testclient import TestClient
 from app.denoise import router as denoise_router_mod
 from app.denoise.engine import DenoiseEngine
 from app.denoise.rule_loader import RuleLoader
-from app.denoise._tmp_schemas import (
-    AssetImportance,
+from core.models import (
+    AssetImportanceEnum,
     NormalizedAlert,
-    Severity,
+    SeverityEnum,
 )
 from app.incident import router as incident_router_mod
 from app.incident.correlation_engine import CorrelationEngine
@@ -57,9 +57,9 @@ def _alert_payload() -> dict:
         dst_ip="10.0.100.6",
         threat_category="exploit",
         rule_name="r1",
-        severity=Severity.MEDIUM,
+        severity=SeverityEnum.MEDIUM,
         confidence=0.7,
-        asset_importance=AssetImportance.MEDIUM,
+        asset_importance=AssetImportanceEnum.MEDIUM,
         attack_stage="exploitation",
     ).model_dump(mode="json")
 

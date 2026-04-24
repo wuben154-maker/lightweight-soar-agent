@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from app.denoise._tmp_schemas import AssetImportance, NormalizedAlert, Severity
+from core.models import AssetImportanceEnum, NormalizedAlert, SeverityEnum
 from app.incident.attack_patterns import ATTACK_PATTERNS, match_patterns
 from app.incident.correlation_engine import (
     CorrelationEngine,
@@ -22,7 +22,7 @@ def _alert(
     alert_id: str,
     stage: str,
     hostname: str = "srv-1",
-    severity: Severity = Severity.MEDIUM,
+    severity: SeverityEnum = SeverityEnum.MEDIUM,
     minutes_offset: int = 0,
 ) -> NormalizedAlert:
     """构造带攻击阶段的告警。"""
@@ -39,7 +39,7 @@ def _alert(
         threat_category=stage,
         severity=severity,
         confidence=0.7,
-        asset_importance=AssetImportance.MEDIUM,
+        asset_importance=AssetImportanceEnum.MEDIUM,
         attack_stage=stage,
     )
 
@@ -68,8 +68,8 @@ def test_full_kill_chain_detected() -> None:
 
 def test_max_severity_is_kept() -> None:
     engine = CorrelationEngine()
-    engine.correlate(_alert("a1", "exploitation", severity=Severity.LOW))
-    inc = engine.correlate(_alert("a2", "exploitation", severity=Severity.CRITICAL, minutes_offset=1))
+    engine.correlate(_alert("a1", "exploitation", severity=SeverityEnum.LOW))
+    inc = engine.correlate(_alert("a2", "exploitation", severity=SeverityEnum.CRITICAL, minutes_offset=1))
     assert inc.severity == "Critical"
 
 

@@ -21,12 +21,12 @@ from typing import Iterable, Optional
 from app.denoise._compat import get_logger, observe_duration
 from app.denoise.decision import DecisionEngine
 from app.denoise.metrics_recorder import MetricsRecorder
-from app.denoise._tmp_schemas import (
-    ActionType,
+from core.models import (
+    DenoiseActionEnum,
     DenoiseResult,
     NormalizedAlert,
     RuleHit,
-    Severity,
+    SeverityEnum,
 )
 from app.denoise.rule_loader import LoadedRuleSet, RuleLoader
 from app.denoise.rules.aggregation import AggregationRule, compute_aggregation_key
@@ -135,7 +135,7 @@ class DenoiseEngine:
             severity_before=severity_before,
             severity_after=severity_after,
             processing_ms=elapsed_ms,
-            is_suppressed=suppressed or decision.action == ActionType.SUPPRESSED,
+            is_suppressed=suppressed or decision.action == DenoiseActionEnum.SUPPRESSED,
         )
         self._logger.info(
             "denoise.done alert_id=%s action=%s matched=%d duration_ms=%.2f trace_id=%s",

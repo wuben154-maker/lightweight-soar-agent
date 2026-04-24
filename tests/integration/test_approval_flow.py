@@ -19,17 +19,17 @@ def approval_stack():
     try:
         from app.audit.service import AuditService
         from app.response.approval_service import ApprovalService
-        from app.response.schemas import ApprovalStatus, SeverityLevel
-        from executors.base import ActionType, RiskLevel, Action
+        from core.models import ApprovalStatusEnum, SeverityEnum
+        from executors.base import DenoiseActionEnum, RiskLevel, Action
     except Exception:
         pytest.skip("response/approval stack not implemented")
     audit = AuditService()
     return {
         "audit": audit,
         "approval": ApprovalService(audit),
-        "ApprovalStatus": ApprovalStatus,
-        "SeverityLevel": SeverityLevel,
-        "ActionType": ActionType,
+        "ApprovalStatusEnum": ApprovalStatusEnum,
+        "SeverityEnum": SeverityEnum,
+        "DenoiseActionEnum": DenoiseActionEnum,
         "RiskLevel": RiskLevel,
         "Action": Action,
     }
@@ -53,14 +53,14 @@ class TestApprovalIntegration:
     @pytest.mark.asyncio
     async def test_create_approve_audit_written(self, approval_stack):
         s = approval_stack
-        action = _mk_action(s["Action"], s["ActionType"])
+        action = _mk_action(s["Action"], s["DenoiseActionEnum"])
         task = await s["approval"].create_task(
-            action, s["RiskLevel"].HIGH.value, s["SeverityLevel"].HIGH
+            action, s["RiskLevel"].HIGH.value, s["SeverityEnum"].HIGH
         )
         decided = await s["approval"].decide(
-            task.approval_id, s["ApprovalStatus"].APPROVED, "admin"
+            task.approval_id, s["ApprovalStatusEnum"].APPROVED, "admin"
         )
-        assert decided.status == s["ApprovalStatus"].APPROVED
+        assert decided.status == s["ApprovalStatusEnum"].APPROVED
         # audit must record both CREATE + DECIDE
         from app.audit.schemas import AuditQuery
         rows = await s["audit"].query(AuditQuery())
@@ -69,21 +69,21 @@ class TestApprovalIntegration:
     @pytest.mark.asyncio
     async def test_create_reject_audit_written(self, approval_stack):
         s = approval_stack
-        action = _mk_action(s["Action"], s["ActionType"], target="9.9.9.9")
+        action = _mk_action(s["Action"], s["DenoiseActionEnum"], target="9.9.9.9")
         task = await s["approval"].create_task(
-            action, s["RiskLevel"].HIGH.value, s["SeverityLevel"].HIGH
+            action, s["RiskLevel"].HIGH.value, s["SeverityEnum"].HIGH
         )
         decided = await s["approval"].decide(
-            task.approval_id, s["ApprovalStatus"].REJECTED, "admin"
+            task.approval_id, s["ApprovalStatusEnum"].REJECTED, "admin"
         )
-        assert decided.status == s["ApprovalStatus"].REJECTED
+        assert decided.status == s["ApprovalStatusEnum"].REJECTED
 
     @pytest.mark.asyncio
     async def test_timeout_expires_and_is_audited(self, approval_stack):
         s = approval_stack
-        action = _mk_action(s["Action"], s["ActionType"], target="1.1.1.1")
+        action = _mk_action(s["Action"], s["DenoiseActionEnum"], target="1.1.1.1")
         task = await s["approval"].create_task(
-            action, s["RiskLevel"].HIGH.value, s["SeverityLevel"].HIGH
+            action, s["RiskLevel"].HIGH.value, s["SeverityEnum"].HIGH
         )
         task.timeout_at = datetime.utcnow() - timedelta(seconds=1)
         expired = await s["approval"].expire_overdue()

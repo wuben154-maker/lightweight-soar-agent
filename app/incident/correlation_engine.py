@@ -18,7 +18,7 @@ from threading import Lock
 from typing import Iterable, Optional
 
 from app.denoise._compat import get_logger, observe_duration
-from app.denoise._tmp_schemas import NormalizedAlert, Severity
+from core.models import NormalizedAlert, SeverityEnum
 from app.incident.attack_patterns import match_patterns
 from app.incident.schemas import (
     AttackChainMatch,
@@ -157,7 +157,7 @@ class CorrelationEngine:
         stages_seq: list[str] = []
         refs: list[IncidentAlertRef] = []
         for a in alerts:
-            sv = a.severity.value if isinstance(a.severity, Severity) else str(a.severity)
+            sv = a.severity.value if isinstance(a.severity, SeverityEnum) else str(a.severity)
             if _SEV_RANK.get(sv, 0) > sev_rank:
                 sev_rank = _SEV_RANK.get(sv, 0)
                 severity_val = sv

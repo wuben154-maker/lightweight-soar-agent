@@ -9,7 +9,7 @@ import pytest
 
 from app.audit.schemas import AuditActionType
 from app.audit.service import AuditService
-from app.response._tmp_schemas import ApprovalStatus, ExecutionMode, SeverityLevel
+from core.models import ApprovalStatusEnum, ExecutionModeEnum, SeverityEnum
 from app.response.approval_service import AUTO_APPROVE_THRESHOLD, ApprovalService
 from app.response.dry_run import DryRunManager
 from app.response.impact_checker import ImpactChecker
@@ -210,7 +210,7 @@ async def test_dry_run_mode_does_not_execute():
 @pytest.mark.asyncio
 async def test_switch_to_production_and_execute():
     svc, registry, audit, approval, rollback, dry = _build_services()
-    dry.set_mode(ExecutionMode.PRODUCTION)
+    dry.set_mode(ExecutionModeEnum.PRODUCTION)
     action = _mk_action(
         ActionType.FIREWALL_BLOCK_IP,
         "8.8.8.8",
@@ -229,7 +229,7 @@ async def test_switch_to_production_and_execute():
 @pytest.mark.asyncio
 async def test_dispatch_generates_approval_for_internal_ip():
     svc, registry, audit, approval, rollback, dry = _build_services()
-    dry.set_mode(ExecutionMode.PRODUCTION)
+    dry.set_mode(ExecutionModeEnum.PRODUCTION)
     action = _mk_action(
         ActionType.FIREWALL_BLOCK_IP,
         "192.168.1.5",
@@ -238,7 +238,7 @@ async def test_dispatch_generates_approval_for_internal_ip():
     )
     out = await svc.dispatch(action)
     assert out["status"] == "pending_approval"
-    assert out["approval"].status == ApprovalStatus.PENDING
+    assert out["approval"].status == ApprovalStatusEnum.PENDING
 
 
 @pytest.mark.asyncio
@@ -246,12 +246,12 @@ async def test_approval_decision_approve_then_not_pending():
     audit = AuditService()
     approval = ApprovalService(audit)
     action = _mk_action(ActionType.FIREWALL_BLOCK_IP, "192.168.1.5")
-    task = await approval.create_task(action, RiskLevel.HIGH.value, SeverityLevel.HIGH)
-    decided = await approval.decide(task.approval_id, ApprovalStatus.APPROVED, "admin")
-    assert decided.status == ApprovalStatus.APPROVED
+    task = await approval.create_task(action, RiskLevel.HIGH.value, SeverityEnum.HIGH)
+    decided = await approval.decide(task.approval_id, ApprovalStatusEnum.APPROVED, "admin")
+    assert decided.status == ApprovalStatusEnum.APPROVED
     # 再次决策必须报错（不可撤销）
     with pytest.raises(ValueError):
-        await approval.decide(task.approval_id, ApprovalStatus.REJECTED, "admin")
+        await approval.decide(task.approval_id, ApprovalStatusEnum.REJECTED, "admin")
 
 
 @pytest.mark.asyncio
@@ -259,7 +259,7 @@ async def test_approval_timeout_expires():
     audit = AuditService()
     approval = ApprovalService(audit, timeout_hours=24)
     action = _mk_action(ActionType.FIREWALL_BLOCK_IP, "192.168.1.5")
-    task = await approval.create_task(action, RiskLevel.HIGH.value, SeverityLevel.HIGH)
+    task = await approval.create_task(action, RiskLevel.HIGH.value, SeverityEnum.HIGH)
     # 手动设置超时
     task.timeout_at = datetime.utcnow() - timedelta(seconds=1)
     expired = await approval.expire_overdue()
@@ -273,13 +273,13 @@ async def test_batch_approve_limit_and_success():
     ids = []
     for i in range(3):
         action = _mk_action(ActionType.FIREWALL_BLOCK_IP, f"10.0.0.{i}")
-        t = await approval.create_task(action, RiskLevel.HIGH.value, SeverityLevel.HIGH)
+        t = await approval.create_task(action, RiskLevel.HIGH.value, SeverityEnum.HIGH)
         ids.append(t.approval_id)
-    out = await approval.batch_decide(ids, ApprovalStatus.APPROVED, "admin")
+    out = await approval.batch_decide(ids, ApprovalStatusEnum.APPROVED, "admin")
     assert set(out.succeeded) == set(ids)
 
     with pytest.raises(ValueError):
-        await approval.batch_decide(["x"] * 51, ApprovalStatus.APPROVED, "admin")
+        await approval.batch_decide(["x"] * 51, ApprovalStatusEnum.APPROVED, "admin")
 
 
 @pytest.mark.asyncio
@@ -288,8 +288,8 @@ async def test_auto_approve_downgrade_after_3_approvals():
     approval = ApprovalService(audit)
     for i in range(AUTO_APPROVE_THRESHOLD):
         action = _mk_action(ActionType.NOTIFY_EMAIL, f"a{i}@x.com")
-        t = await approval.create_task(action, RiskLevel.LOW.value, SeverityLevel.LOW)
-        await approval.decide(t.approval_id, ApprovalStatus.APPROVED, "admin")
+        t = await approval.create_task(action, RiskLevel.LOW.value, SeverityEnum.LOW)
+        await approval.decide(t.approval_id, ApprovalStatusEnum.APPROVED, "admin")
     assert approval.is_auto_approved(ActionType.NOTIFY_EMAIL.value, RiskLevel.LOW.value)
 
 
@@ -348,3 +348,55 @@ async def test_rollback_registers_audit_record():
     q = await audit.query(__import__("app.audit.schemas", fromlist=["AuditQuery"]).AuditQuery())
     kinds = {r.action_type for r in q}
     assert AuditActionType.ROLLBACK in kinds
+
+
+# ─────────────────── 审计写失败阻止执行 ───────────────────
+
+
+@pytest.mark.asyncio
+async def test_dispatch_blocked_on_decision_audit_failure():
+    """P3-C5: 决策阶段审计写失败必须阻止动作执行。"""
+    from unittest.mock import AsyncMock, patch
+
+    from app.audit.service import AuditWriteError
+
+    svc, registry, audit, approval, rollback, dry = _build_services()
+    dry.set_mode(ExecutionModeEnum.PRODUCTION)
+
+    action = _mk_action(ActionType.FIREWALL_BLOCK_IP, "8.8.8.8", severity="Low", destructive=False)
+
+    with patch.object(audit, "write", side_effect=AuditWriteError("DB connection lost")):
+        out = await svc.dispatch(action)
+
+    assert out["status"] == "blocked"
+    assert "audit_write_failed" in out["reason"]
+    assert len(rollback.pending()) == 0
+
+
+@pytest.mark.asyncio
+async def test_dispatch_blocked_on_post_exec_audit_failure():
+    """P3-C5: 执行后审计写失败必须触发回滚并阻止。"""
+    from unittest.mock import AsyncMock, patch
+
+    from app.audit.service import AuditWriteError
+
+    svc, registry, audit, approval, rollback, dry = _build_services()
+    dry.set_mode(ExecutionModeEnum.PRODUCTION)
+
+    action = _mk_action(ActionType.FIREWALL_BLOCK_IP, "8.8.8.8", severity="Low", destructive=False)
+
+    call_count = {"n": 0}
+    original_write = audit.write
+
+    async def failing_write(*args, **kwargs):
+        call_count["n"] += 1
+        if call_count["n"] >= 3:
+            raise AuditWriteError("Audit DB unavailable")
+        return await original_write(*args, **kwargs)
+
+    with patch.object(audit, "write", side_effect=failing_write):
+        out = await svc.dispatch(action)
+
+    assert out["status"] == "blocked"
+    assert "audit_write_failed_post_exec" in out["reason"]
+    assert len(rollback.pending()) == 0

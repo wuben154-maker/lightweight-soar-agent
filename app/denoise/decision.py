@@ -14,11 +14,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from app.denoise._tmp_schemas import (
-    ActionType,
-    AssetImportance,
+from core.models import (
+    DenoiseActionEnum,
+    AssetImportanceEnum,
     NormalizedAlert,
-    Severity,
+    SeverityEnum,
 )
 from app.denoise.rules.base import RuleContext
 
@@ -30,7 +30,7 @@ _CORE_HOURS = {9, 10, 11, 14, 15, 16}
 class Decision:
     """处置决策结果。"""
 
-    action: ActionType
+    action: DenoiseActionEnum
     reason: str
     confidence_score: float
     suggested_actions: list[str]
@@ -42,7 +42,7 @@ class DecisionEngine:
     def decide(
         self,
         alert: NormalizedAlert,
-        severity_after: Severity,
+        severity_after: SeverityEnum,
         confidence_score: float,
         is_suppressed: bool,
         ctx: RuleContext,
@@ -60,15 +60,15 @@ class DecisionEngine:
         """
         if is_suppressed:
             return Decision(
-                action=ActionType.SUPPRESSED,
+                action=DenoiseActionEnum.SUPPRESSED,
                 reason=suppress_reason or "命中白名单或噪声规则",
                 confidence_score=confidence_score,
                 suggested_actions=["忽略", "记录审计"],
             )
 
-        if severity_after == Severity.CRITICAL:
+        if severity_after == SeverityEnum.CRITICAL:
             return Decision(
-                action=ActionType.ESCALATED,
+                action=DenoiseActionEnum.ESCALATED,
                 reason="Critical 严重级，立即通知值班人员",
                 confidence_score=confidence_score,
                 suggested_actions=[
@@ -80,7 +80,7 @@ class DecisionEngine:
 
         if self._auto_remediable(alert, severity_after, confidence_score, ctx):
             return Decision(
-                action=ActionType.AUTO_REMEDIATED,
+                action=DenoiseActionEnum.AUTO_REMEDIATED,
                 reason=(
                     "低危+高置信度+非核心时段+资产非关键，满足自动化条件"
                 ),
@@ -93,7 +93,7 @@ class DecisionEngine:
             )
 
         return Decision(
-            action=ActionType.QUEUED,
+            action=DenoiseActionEnum.QUEUED,
             reason=f"{severity_after.value} 严重级，进入人工审批队列",
             confidence_score=confidence_score,
             suggested_actions=["审批封禁", "审批禁用账号", "审批结束进程"],
@@ -102,18 +102,18 @@ class DecisionEngine:
     @staticmethod
     def _auto_remediable(
         alert: NormalizedAlert,
-        severity_after: Severity,
+        severity_after: SeverityEnum,
         confidence_score: float,
         ctx: RuleContext,
     ) -> bool:
         """判断是否满足自动化处置的硬性门槛。"""
-        if severity_after != Severity.LOW:
+        if severity_after != SeverityEnum.LOW:
             return False
         if confidence_score < 0.8:
             return False
         if alert.asset_importance in (
-            AssetImportance.CRITICAL,
-            AssetImportance.HIGH,
+            AssetImportanceEnum.CRITICAL,
+            AssetImportanceEnum.HIGH,
         ):
             return False
         return alert.occurred_at.hour not in _CORE_HOURS

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Optional
 
-from app.denoise._tmp_schemas import NormalizedAlert, RuleHit, Severity
+from core.models import NormalizedAlert, RuleHit, SeverityEnum
 
 
 @dataclass

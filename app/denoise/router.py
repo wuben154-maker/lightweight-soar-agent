@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.denoise.engine import DenoiseEngine
-from app.denoise._tmp_schemas import DenoiseResult, NormalizedAlert
+from core.models import DenoiseResult, NormalizedAlert
 from app.denoise.rule_loader import RuleLoader
 
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from app.denoise._tmp_schemas import NormalizedAlert
+from core.models import NormalizedAlert
 from app.incident.correlation_engine import CorrelationEngine
 from app.incident.schemas import SecurityIncident
 

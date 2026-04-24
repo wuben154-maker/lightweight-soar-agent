@@ -49,6 +49,22 @@ ready:
 metrics:
 	@curl -sS http://127.0.0.1:8000/metrics | head -n 50
 
+# M2-S1 部署测试任务
+test-alembic:
+	@echo "Running Alembic migration test..."
+	bash scripts/test_alembic.sh
+
+test-docker-perf:
+	@echo "Running Docker performance test..."
+	bash scripts/test_docker_performance.sh
+
+test-compose-startup:
+	@echo "Running docker-compose startup test..."
+	bash scripts/test_docker_compose_startup.sh
+
+test-m2s1: test-alembic test-docker-perf test-compose-startup
+	@echo "All M2-S1 deployment tests completed"
+
 init:
 	bash scripts/init.sh
 

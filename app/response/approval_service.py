@@ -18,49 +18,48 @@ from datetime import datetime, timedelta
 from app.audit.schemas import AuditActionType
 from app.audit.service import AuditService
 from executors.base import Action, ActionType
-
-from ._tmp_schemas import (
-    ApprovalStatus,
-    ApprovalTaskOut,
-    ApprovalTemplateOut,
-    BatchApproveResult,
-    SeverityLevel,
+from core.models import (
+    ApprovalStatusEnum,
+    ApprovalTaskResponse,
+    ApprovalTemplateResponse,
+    BatchApprovalResult,
+    SeverityEnum,
 )
 
 APPROVAL_TIMEOUT_HOURS = 24
 AUTO_APPROVE_THRESHOLD = 3
 
 
-DEFAULT_TEMPLATES: list[ApprovalTemplateOut] = [
-    ApprovalTemplateOut(
+DEFAULT_TEMPLATES: list[ApprovalTemplateResponse] = [
+    ApprovalTemplateResponse(
         template_id="tpl-firewall-block",
         name="防火墙封禁外部IP",
         description="封禁公网可疑IP，默认需要审批",
         action_types=[ActionType.FIREWALL_BLOCK_IP.value],
         auto_approve=False,
     ),
-    ApprovalTemplateOut(
+    ApprovalTemplateResponse(
         template_id="tpl-edr-disable-account",
         name="EDR 禁用账号",
         description="禁用疑似被盗账号",
         action_types=[ActionType.EDR_DISABLE_ACCOUNT.value],
         auto_approve=False,
     ),
-    ApprovalTemplateOut(
+    ApprovalTemplateResponse(
         template_id="tpl-edr-kill-process",
         name="EDR 结束进程",
         description="结束恶意进程",
         action_types=[ActionType.EDR_KILL_PROCESS.value],
         auto_approve=False,
     ),
-    ApprovalTemplateOut(
+    ApprovalTemplateResponse(
         template_id="tpl-edr-isolate-file",
         name="EDR 隔离文件",
         description="隔离恶意文件",
         action_types=[ActionType.EDR_ISOLATE_FILE.value],
         auto_approve=False,
     ),
-    ApprovalTemplateOut(
+    ApprovalTemplateResponse(
         template_id="tpl-notify",
         name="安全通知",
         description="邮件/企业微信通知，低风险自动放行",
@@ -85,18 +84,18 @@ class ApprovalService:
     def __init__(self, audit: AuditService, timeout_hours: int = APPROVAL_TIMEOUT_HOURS) -> None:
         self.audit = audit
         self.timeout = timedelta(hours=timeout_hours)
-        self._tasks: dict[str, ApprovalTaskOut] = {}
-        self._templates: list[ApprovalTemplateOut] = list(DEFAULT_TEMPLATES)
+        self._tasks: dict[str, ApprovalTaskResponse] = {}
+        self._templates: list[ApprovalTemplateResponse] = list(DEFAULT_TEMPLATES)
         # 统计人工连续通过次数，用于自动降级
         self._approval_streaks: dict[tuple[str, str], int] = {}
         self._auto_approved_rules: set[tuple[str, str]] = set()
 
     # ── 模板 ──
 
-    def list_templates(self) -> builtins.list[ApprovalTemplateOut]:
+    def list_templates(self) -> builtins.list[ApprovalTemplateResponse]:
         return list(self._templates)
 
-    def match_template(self, action_type: str) -> ApprovalTemplateOut | None:
+    def match_template(self, action_type: str) -> ApprovalTemplateResponse | None:
         for tpl in self._templates:
             if action_type in tpl.action_types:
                 return tpl
@@ -111,17 +110,17 @@ class ApprovalService:
         self,
         action: Action,
         risk_level: str,
-        severity: SeverityLevel = SeverityLevel.MEDIUM,
-    ) -> ApprovalTaskOut:
+        severity: SeverityEnum = SeverityEnum.MEDIUM,
+    ) -> ApprovalTaskResponse:
         template = self.match_template(action.action_type.value)
-        task = ApprovalTaskOut(
+        task = ApprovalTaskResponse(
             approval_id=uuid.uuid4().hex,
             incident_id=action.incident_id or "",
             action_type=action.action_type.value,
             target=action.target,
             severity=severity,
             risk_level=risk_level,
-            status=ApprovalStatus.PENDING,
+            status=ApprovalStatusEnum.PENDING,
             requester=action.requester or "",
             template_id=template.template_id if template else None,
             timeout_at=datetime.utcnow() + self.timeout,
@@ -146,20 +145,20 @@ class ApprovalService:
     async def decide(
         self,
         approval_id: str,
-        decision: ApprovalStatus,
+        decision: ApprovalStatusEnum,
         approver: str,
         comment: str | None = None,
-    ) -> ApprovalTaskOut:
-        if decision not in (ApprovalStatus.APPROVED, ApprovalStatus.REJECTED):
+    ) -> ApprovalTaskResponse:
+        if decision not in (ApprovalStatusEnum.APPROVED, ApprovalStatusEnum.REJECTED):
             raise ValueError("decision must be approved or rejected")
         task = self._tasks.get(approval_id)
         if task is None:
             raise KeyError(f"approval {approval_id} not found")
         # 审批决策不可撤销
-        if task.status != ApprovalStatus.PENDING:
+        if task.status != ApprovalStatusEnum.PENDING:
             raise ValueError(f"approval {approval_id} already decided: {task.status}")
         if task.timeout_at and datetime.utcnow() > task.timeout_at:
-            task.status = ApprovalStatus.EXPIRED
+            task.status = ApprovalStatusEnum.EXPIRED
             task.decided_at = datetime.utcnow()
             raise ValueError(f"approval {approval_id} has expired")
 
@@ -183,12 +182,12 @@ class ApprovalService:
         )
 
         # 自动审批规则：连续 3 次人工 APPROVED 的 (action_type,risk_level) 低风险项降级
-        if decision == ApprovalStatus.APPROVED and task.risk_level.lower() == "low":
+        if decision == ApprovalStatusEnum.APPROVED and task.risk_level.lower() == "low":
             key = (task.action_type, task.risk_level)
             self._approval_streaks[key] = self._approval_streaks.get(key, 0) + 1
             if self._approval_streaks[key] >= AUTO_APPROVE_THRESHOLD:
                 self._auto_approved_rules.add(key)
-        elif decision == ApprovalStatus.REJECTED:
+        elif decision == ApprovalStatusEnum.REJECTED:
             # 拒绝打断连续计数
             key = (task.action_type, task.risk_level)
             self._approval_streaks[key] = 0
@@ -198,13 +197,13 @@ class ApprovalService:
     async def batch_decide(
         self,
         approval_ids: builtins.list[str],
-        decision: ApprovalStatus,
+        decision: ApprovalStatusEnum,
         approver: str,
         comment: str | None = None,
-    ) -> BatchApproveResult:
+    ) -> BatchApprovalResult:
         if len(approval_ids) > 50:
             raise ValueError("batch approve supports at most 50 ids")
-        result = BatchApproveResult()
+        result = BatchApprovalResult()
         for aid in approval_ids:
             try:
                 await self.decide(aid, decision, approver, comment)
@@ -219,14 +218,14 @@ class ApprovalService:
         now = datetime.utcnow()
         expired: list[str] = []
         for task in self._tasks.values():
-            if task.status == ApprovalStatus.PENDING and task.timeout_at and now > task.timeout_at:
-                task.status = ApprovalStatus.EXPIRED
+            if task.status == ApprovalStatusEnum.PENDING and task.timeout_at and now > task.timeout_at:
+                task.status = ApprovalStatusEnum.EXPIRED
                 task.decided_at = now
                 expired.append(task.approval_id)
                 await self.audit.write(
                     action_type=AuditActionType.APPROVAL_DECISION,
                     incident_id=task.incident_id,
-                    execution_result=ApprovalStatus.EXPIRED.value,
+                    execution_result=ApprovalStatusEnum.EXPIRED.value,
                     failure_reason="timeout 24h auto-reject",
                     extra={"approval_id": task.approval_id},
                 )
@@ -234,10 +233,10 @@ class ApprovalService:
 
     # ── 查询 ──
 
-    def get(self, approval_id: str) -> ApprovalTaskOut | None:
+    def get(self, approval_id: str) -> ApprovalTaskResponse | None:
         return self._tasks.get(approval_id)
 
-    def list(self, status: ApprovalStatus | None = None) -> builtins.list[ApprovalTaskOut]:
+    def list(self, status: ApprovalStatus | None = None) -> builtins.list[ApprovalTaskResponse]:
         items = list(self._tasks.values())
         if status:
             items = [t for t in items if t.status == status]

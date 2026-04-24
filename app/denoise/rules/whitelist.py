@@ -11,7 +11,7 @@ from __future__ import annotations
 import ipaddress
 from typing import Any, Iterable
 
-from app.denoise._tmp_schemas import NormalizedAlert
+from core.models import NormalizedAlert
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
 
 

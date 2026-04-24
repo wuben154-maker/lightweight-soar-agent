@@ -363,3 +363,62 @@ def test_webhook_connector_status_to_dict_serializable() -> None:
     assert d["received_total"] == 1
     assert d["state"] == "stopped"
     assert d["last_received_at"] is not None
+
+
+def test_ingest_service_with_store_callback() -> None:
+    """Verify IngestService calls store callback when provided."""
+    stored: list[dict[str, Any]] = []
+
+    async def fake_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=fake_store)
+
+    async def run() -> None:
+        await service.accept(source="test", raw={"x": 1})
+        await asyncio.sleep(0.01)
+
+    asyncio.run(run())
+    assert len(stored) == 1
+    assert stored[0]["source"] == "test"
+    assert stored[0]["raw_payload"] == {"x": 1}
+    assert "alert_id" in stored[0]
+
+
+def test_store_to_db_field_mapping() -> None:
+    """Verify store_to_db correctly maps record dict fields to ORM."""
+    from datetime import datetime, timezone
+    from unittest.mock import AsyncMock, MagicMock, patch
+    from uuid import uuid4
+
+    from app.ingest.service import store_to_db
+
+    record = {
+        "alert_id": uuid4(),
+        "source": "test_source",
+        "received_at": datetime.now(timezone.utc),
+        "raw_payload": {"test": "data", "severity": "High"},
+        "meta": {"peer": "127.0.0.1"},
+        "status": "received",
+        "trace_id": "trace-123",
+    }
+
+    mock_session = AsyncMock()
+    mock_orm_class = MagicMock()
+
+    async def run():
+        with patch("core.db.session_scope") as mock_scope:
+            mock_scope.return_value.__aenter__.return_value = mock_session
+            with patch("core.schemas.RawAlertORM", mock_orm_class):
+                await store_to_db(record)
+
+        mock_orm_class.assert_called_once_with(
+            id=record["alert_id"],
+            source=record["source"],
+            timestamp=record["received_at"],
+            payload=record["raw_payload"],
+        )
+        mock_session.add.assert_called_once()
+        mock_session.flush.assert_called_once()
+
+    asyncio.run(run())

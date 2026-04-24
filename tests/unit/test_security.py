@@ -150,6 +150,16 @@ class TestLoginFailures:
         t.clear("9.9.9.9")
         assert t.is_locked("9.9.9.9") is False
 
+    def test_tracker_uses_config_thresholds(self):
+        """验证 LoginFailureTracker 从 core.config.Settings 读取阈值。"""
+        from core.auth import get_login_tracker
+        from core.config import get_settings
+
+        s = get_settings()
+        tracker = get_login_tracker()
+        assert tracker.max_failures == s.login_max_failures
+        assert tracker.window_seconds == s.login_failure_window_seconds
+
 
 # --------------------------------------------------------------------- #
 # 权限依赖

@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
-from app.response._tmp_schemas import ApprovalStatus
+from core.models import ApprovalStatusEnum
 from app.response.router import get_approval_service
 
 from ._common import err, get_trace_id, ok, paginated, require_admin, require_auth
@@ -31,7 +31,7 @@ async def list_approvals(
     _=Depends(require_auth),
 ):
     svc = get_approval_service()
-    s = ApprovalStatus(status) if status else None
+    s = ApprovalStatusEnum(status) if status else None
     items = svc.list(s)
     rows = [t.model_dump(mode="json") for t in items]
     total = len(rows)
@@ -51,7 +51,7 @@ async def decide(
     if body.decision not in ("approve", "reject"):
         return err(40001, "decision 必须为 approve 或 reject", trace_id=get_trace_id(request))
     svc = get_approval_service()
-    target = ApprovalStatus.APPROVED if body.decision == "approve" else ApprovalStatus.REJECTED
+    target = ApprovalStatusEnum.APPROVED if body.decision == "approve" else ApprovalStatusEnum.REJECTED
     updated = []
     for apv_id in body.ids:
         try:

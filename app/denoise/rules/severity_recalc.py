@@ -10,20 +10,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.denoise._tmp_schemas import AssetImportance, NormalizedAlert, Severity
+from core.models import AssetImportanceEnum, NormalizedAlert, SeverityEnum
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
 
 
 _SEV_ORDER = [
-    Severity.INFO,
-    Severity.LOW,
-    Severity.MEDIUM,
-    Severity.HIGH,
-    Severity.CRITICAL,
+    SeverityEnum.INFO,
+    SeverityEnum.LOW,
+    SeverityEnum.MEDIUM,
+    SeverityEnum.HIGH,
+    SeverityEnum.CRITICAL,
 ]
 
 
-def _shift(sev: Severity, delta: int) -> Severity:
+def _shift(sev: SeverityEnum, delta: int) -> SeverityEnum:
     """在严重级序列上按 delta 上调或下调。"""
     idx = _SEV_ORDER.index(sev)
     new_idx = max(0, min(len(_SEV_ORDER) - 1, idx + delta))
@@ -69,8 +69,8 @@ class SeverityRecalcRule(BaseRule):
             start, end = ctx.working_hours
             off_hours = h < start or h >= end
             low_asset = alert.asset_importance in (
-                AssetImportance.LOW,
-                AssetImportance.MEDIUM,
+                AssetImportanceEnum.LOW,
+                AssetImportanceEnum.MEDIUM,
             )
             if off_hours and low_asset:
                 new_sev = _shift(alert.severity, -abs(delta))

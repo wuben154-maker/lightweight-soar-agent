@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from app.denoise._tmp_schemas import NormalizedAlert
+from core.models import NormalizedAlert
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
 
 

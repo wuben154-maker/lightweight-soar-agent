@@ -15,10 +15,10 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app.audit.service import AuditService, get_audit_service
 
-from ._tmp_schemas import (
+from core.models import (
     ApproveRequest,
     BatchApproveRequest,
-    ExecutionModeRequest,
+    ExecutionModeEnumRequest,
 )
 from .approval_service import ApprovalService
 from .dry_run import DryRunManager
@@ -99,9 +99,9 @@ async def list_approvals(
     status: str | None = Query(None),
     svc: ApprovalService = Depends(get_approval_service),
 ):
-    from ._tmp_schemas import ApprovalStatus
+    from core.models import ApprovalStatusEnum
 
-    s = ApprovalStatus(status) if status else None
+    s = ApprovalStatusEnum(status) if status else None
     items = svc.list(s)
     return {"code": 200, "msg": "ok", "data": [t.model_dump(mode="json") for t in items]}
 
@@ -113,7 +113,7 @@ async def list_templates(svc: ApprovalService = Depends(get_approval_service)):
 
 @router.post("/config/execution_mode")
 async def switch_execution_mode(
-    req: ExecutionModeRequest,
+    req: ExecutionModeEnumRequest,
     dry: DryRunManager = Depends(get_dry_run),
     audit: AuditService = Depends(get_audit_service),
 ):

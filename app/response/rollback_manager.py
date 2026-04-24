@@ -21,7 +21,7 @@ from app.audit.service import AuditService
 from executors.base import Action, ActionType, ExecutionResult
 from executors.registry import ExecutorRegistry
 
-from ._tmp_schemas import RollbackRecordOut
+from core.models import RollbackRecordResponse
 
 ROLLBACK_WINDOW_MINUTES = 30
 SCHEDULER_INTERVAL_MINUTES = 5
@@ -55,7 +55,7 @@ class RollbackManager:
         self.audit = audit
         self.window_minutes = window_minutes
         self._candidates: dict[str, RollbackCandidate] = {}
-        self._history: list[RollbackRecordOut] = []
+        self._history: list[RollbackRecordResponse] = []
         self._lock = asyncio.Lock()
         self._alert_callback = alert_callback or (lambda msg: None)
 
@@ -92,7 +92,7 @@ class RollbackManager:
             if cand:
                 cand.correlated_incident = True
 
-    async def tick(self) -> list[RollbackRecordOut]:
+    async def tick(self) -> list[RollbackRecordResponse]:
         """供 APScheduler 每 5 分钟调用。扫描候选项并执行到期回滚。"""
         now = datetime.utcnow()
         due: list[RollbackCandidate] = []
@@ -105,19 +105,19 @@ class RollbackManager:
                 if (now - cand.last_alert_at) >= timedelta(minutes=self.window_minutes):
                     due.append(cand)
 
-        records: list[RollbackRecordOut] = []
+        records: list[RollbackRecordResponse] = []
         for cand in due:
             records.append(await self._do_rollback(cand, reason="auto-rollback: window expired"))
         return records
 
-    async def rollback_now(self, execution_id: str, reason: str = "manual") -> RollbackRecordOut:
+    async def rollback_now(self, execution_id: str, reason: str = "manual") -> RollbackRecordResponse:
         async with self._lock:
             cand = self._candidates.get(execution_id)
         if not cand:
             raise KeyError(f"no rollback candidate for execution_id={execution_id}")
         return await self._do_rollback(cand, reason=reason)
 
-    async def _do_rollback(self, cand: RollbackCandidate, reason: str) -> RollbackRecordOut:
+    async def _do_rollback(self, cand: RollbackCandidate, reason: str) -> RollbackRecordResponse:
         executor = self.registry.get(cand.action.action_type)
         triggered_at = datetime.utcnow()
         ok = False
@@ -129,7 +129,7 @@ class RollbackManager:
         except Exception as e:  # noqa: BLE001
             err = repr(e)
 
-        record = RollbackRecordOut(
+        record = RollbackRecordResponse(
             rollback_id=uuid.uuid4().hex,
             execution_id=cand.execution_id,
             action_type=cand.action.action_type.value,
@@ -174,7 +174,7 @@ class RollbackManager:
             )
         return record
 
-    def history(self) -> list[RollbackRecordOut]:
+    def history(self) -> list[RollbackRecordResponse]:
         return list(self._history)
 
     def pending(self) -> list[str]:

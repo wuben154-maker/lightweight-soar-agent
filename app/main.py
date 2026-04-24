@@ -97,11 +97,27 @@ def _init_data_dictionary() -> None:
         _log.warning("data dictionary init failed: %s", exc)
 
 
+def _init_ingest_service() -> None:
+    """Initialize IngestService with database store callback."""
+    try:
+        from app.ingest.service import IngestService, set_ingest_service, store_to_db
+    except Exception as exc:
+        _log.info("ingest service bootstrap skipped: %s", exc)
+        return
+    try:
+        service = IngestService(store=store_to_db)
+        set_ingest_service(service)
+        _log.info("ingest service initialized with database store")
+    except Exception as exc:
+        _log.warning("ingest service init failed: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if os.getenv("APP_ENV", "production").lower() == "production":
         _run_alembic_upgrade()
     _init_data_dictionary()
+    _init_ingest_service()
     if start_background_scheduler is not None:
         start_background_scheduler()
     try:

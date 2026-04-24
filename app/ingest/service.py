@@ -150,6 +150,48 @@ class IngestService:
             )
 
 
+async def store_to_db(record: dict[str, Any]) -> None:
+    """Persist raw alert record to database via RawAlertORM.
+
+    Maps IngestService.record dict to RawAlertORM fields:
+    - alert_id → id
+    - received_at → timestamp
+    - raw_payload → payload
+    - source → source
+
+    Fields not persisted: meta, status, trace_id (logged only).
+    """
+    try:
+        from core.db import session_scope
+        from core.schemas import RawAlertORM
+    except ImportError as exc:
+        logger.warning("store_to_db: core.db not available, skipping: %r", exc)
+        return
+
+    try:
+        async with session_scope() as session:
+            orm_record = RawAlertORM(
+                id=record["alert_id"],
+                source=record["source"],
+                timestamp=record["received_at"],
+                payload=record["raw_payload"],
+            )
+            session.add(orm_record)
+            await session.flush()
+        logger.debug(
+            "store_to_db.success alert_id=%s source=%s",
+            record["alert_id"],
+            record["source"],
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.error(
+            "store_to_db.failed alert_id=%s err=%r",
+            record.get("alert_id"),
+            exc,
+        )
+        raise
+
+
 _default_service: Optional[IngestService] = None
 
 

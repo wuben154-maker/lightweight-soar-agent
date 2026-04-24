@@ -14,7 +14,23 @@
       "Bash(DATABASE_URL=\"postgresql+asyncpg://soar:soar@localhost:5432/soar\" alembic -c migrations/alembic.ini downgrade 20260508_0002:20260424_0001 --sql)",
       "Read(//tmp/**)",
       "Bash(grep -nA 20 \"R1\\\\|UI\\\\|WebUI\\\\|mock_store\" D:/lightweight-soar-agent/docs/milestones/R1-R8-整改督办单.md)",
-      "Bash(grep -nA 10 \"R1\\\\|UI\\\\|页面\\\\|OpenAPI\" D:/lightweight-soar-agent/docs/milestones/M2-验收标准.md)"
+      "Bash(grep -nA 10 \"R1\\\\|UI\\\\|页面\\\\|OpenAPI\" D:/lightweight-soar-agent/docs/milestones/M2-验收标准.md)",
+      "Bash(grep -E \"\\\\.\\(py|md\\)$\")",
+      "Bash(pytest --collect-only)",
+      "Bash(pytest --co -q)",
+      "Bash(pytest --markers)",
+      "Bash(pytest --version)",
+      "Bash(coverage --version)",
+      "Bash(pytest tests/unit/test_api.py -v)",
+      "Bash(pytest --co -m pending_impl)",
+      "Bash(pytest --cov=core --cov=app --cov-report=term-missing tests/unit/ -q)",
+      "Bash(chmod +x *)",
+      "Bash(pytest tests/unit/test_api.py::TestEnvelopeContract::test_health_endpoint_envelope -v)",
+      "Bash(pytest tests/unit/test_normalize.py -v)",
+      "Bash(pytest tests/unit/test_api.py -v --tb=short)",
+      "Bash(pytest tests/unit/test_normalize.py::test_check_completeness_all_core_fields_present -v --tb=short)",
+      "Bash(pytest tests/unit/test_api.py::TestEnvelopeContract::test_dashboard_envelope -v --tb=short)",
+      "Bash(pytest tests/unit/test_api.py::TestPagination::test_default_page_size -v --tb=short)"
     ]
   }
 }

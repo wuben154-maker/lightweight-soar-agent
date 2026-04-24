@@ -36,7 +36,8 @@ def _force_test_env() -> Iterator[None]:
     """强制测试环境, 覆盖敏感配置, 避免误触真实 DB / 密钥."""
     os.environ["SOAR_APP_ENV"] = "test"
     os.environ["SOAR_DB_DSN"] = "postgresql+asyncpg://test:test@localhost:5432/soar_test"
-    os.environ["SOAR_JWT_SECRET"] = "test-secret-do-not-use-in-prod"
+    os.environ["JWT_SECRET_KEY"] = "test-secret-key-must-be-at-least-32-bytes-long-for-hs256"
+    os.environ["SOAR_JWT_SECRET"] = "test-secret-key-must-be-at-least-32-bytes-long-for-hs256"
     os.environ["SOAR_DRY_RUN"] = "true"
     os.environ["SOAR_LOG_JSON"] = "false"
     os.environ["SOAR_LOG_LEVEL"] = "WARNING"
@@ -181,7 +182,7 @@ def _issue_token(sub: str, roles: list[str], *, expired: bool = False) -> str:
         "iat": int(now.timestamp()),
         "exp": int((now + delta).timestamp()),
     }
-    secret = os.environ.get("SOAR_JWT_SECRET", "test-secret-do-not-use-in-prod")
+    secret = os.environ.get("SOAR_JWT_SECRET", "test-secret-key-must-be-at-least-32-bytes-long-for-hs256")
     try:
         import jwt as pyjwt  # type: ignore
         return pyjwt.encode(payload, secret, algorithm="HS256")

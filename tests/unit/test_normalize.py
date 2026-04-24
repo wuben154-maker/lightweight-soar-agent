@@ -358,13 +358,12 @@ def test_normalized_alert_timestamp_nonutc_converted() -> None:
 
 def test_check_completeness_all_core_fields_present() -> None:
     a = NormalizedAlert(
-        source="s",
-        device_type=DeviceType.EDR,
+        alert_id="a1",
+        source_type="EDR",
         vendor="v",
-        original_alert_id="oid",
-        timestamp=datetime.now(timezone.utc),
+        occurred_at=datetime.now(timezone.utc),
         threat_category="malware",
-        severity=Severity.HIGH,
+        severity=SeverityEnum.HIGH,
         raw_payload={"k": 1},
     )
     r = check_completeness(a)
@@ -374,9 +373,9 @@ def test_check_completeness_all_core_fields_present() -> None:
 
 
 def test_check_completeness_below_threshold() -> None:
-    a = NormalizedAlert(source="s", timestamp=datetime.now(timezone.utc))
+    a = NormalizedAlert(alert_id="a1", source_type="s", occurred_at=datetime.now(timezone.utc))
     r = check_completeness(a)
-    # source/alert_id/timestamp present; many others missing
+    # alert_id/source_type/occurred_at present; many others missing
     assert r["meets_threshold"] is False
     assert "vendor" in r["missing"]
     assert "threat_category" in r["missing"]

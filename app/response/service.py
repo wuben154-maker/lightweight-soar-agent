@@ -23,7 +23,7 @@ from executors.base import (
 )
 from executors.registry import ExecutorRegistry
 
-from ._tmp_schemas import SeverityLevel
+from core.models import SeverityEnum
 from .approval_service import ApprovalService
 from .dry_run import DryRunManager
 from .impact_checker import ImpactChecker
@@ -197,11 +197,11 @@ class ResponseService:
         return {"status": result.status.value, "result": result, "impact": impact}
 
 
-def _to_severity(sev: str) -> SeverityLevel:
+def _to_severity(sev: str) -> SeverityEnum:
     try:
-        return SeverityLevel(sev)
+        return SeverityEnum(sev)
     except ValueError:
-        return SeverityLevel.MEDIUM
+        return SeverityEnum.MEDIUM
 
 
 def _record_metric(action: Action, result: ExecutionResult) -> None:
