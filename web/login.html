@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>登录 - SOAR 控制台</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background: linear-gradient(135deg,#1e3a8a,#0f172a); }
+    .login-card { width: 360px; background:#fff; padding: 32px; border-radius:10px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+    .login-card h1 { margin:0 0 24px; text-align:center; font-size:20px; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script type="module">
+  import { createApp } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+  import ElementPlus from 'https://unpkg.com/element-plus/dist/index.full.mjs';
+  import zhCn from 'https://unpkg.com/element-plus/dist/locale/zh-cn.mjs';
+  import { api } from '/static/js/api.js';
+  import { auth } from '/static/js/auth.js';
+
+  const App = {
+    data() { return { username: '', password: '', loading: false }; },
+    methods: {
+      async submit() {
+        if (!this.username || !this.password) {
+          ElMessage.warning('请填写用户名与密码'); return;
+        }
+        this.loading = true;
+        try {
+          const res = await api.login(this.username, this.password);
+          const token = res.access_token || res.token;
+          if (!token) { ElMessage.error('登录响应缺少 token'); return; }
+          auth.setToken(token);
+          // 拉取 /auth/me 获取真实角色；失败时回退为只读 analyst
+          let user = { name: this.username, roles: ['analyst'] };
+          try {
+            const me = await api.me();
+            if (me && me.username) user = { name: me.username, roles: [me.role || 'analyst'] };
+          } catch (_) { /* ignore */ }
+          auth.setUser(user);
+          ElMessage.success('登录成功');
+          const back = new URLSearchParams(location.search).get('back');
+          location.href = back ? decodeURIComponent(back) : '/dashboard.html';
+        } catch (e) {
+          console.error(e);
+        } finally {
+          this.loading = false;
+        }
+      }
+    },
+    template: `
+      <div class="login-wrap">
+        <div class="login-card">
+          <h1>SOAR 控制台登录</h1>
+          <el-form @submit.prevent="submit">
+            <el-form-item>
+              <el-input v-model="username" placeholder="用户名" size="large" clearable />
+            </el-form-item>
+            <el-form-item>
+              <el-input v-model="password" type="password" placeholder="密码" size="large" show-password @keyup.enter="submit" />
+            </el-form-item>
+            <el-button type="primary" size="large" style="width:100%;" :loading="loading" @click="submit">登录</el-button>
+            <p style="color:#94a3b8; font-size:12px; margin-top:16px; text-align:center;">
+              请使用管理员分配的账号登录
+            </p>
+          </el-form>
+        </div>
+      </div>
+    `
+  };
+
+  const app = createApp(App);
+  app.use(ElementPlus, { locale: zhCn });
+  app.mount('#app');
+</script>
+</body>
+</html>

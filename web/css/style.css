@@ -1,0 +1,138 @@
+/* SOAR Web UI 公共样式 */
+:root {
+  --soar-brand: #409eff;
+  --soar-sidebar-w: 220px;
+  --soar-header-h: 56px;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--el-bg-color-page, #f5f7fa);
+  color: var(--el-text-color-primary);
+}
+
+#app { height: 100%; }
+
+.soar-layout { display: flex; height: 100vh; }
+
+.soar-sidebar {
+  width: var(--soar-sidebar-w);
+  background: #1f2937;
+  color: #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.soar-sidebar .brand {
+  height: var(--soar-header-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  border-bottom: 1px solid #374151;
+}
+
+.soar-sidebar .menu { flex: 1; overflow-y: auto; }
+
+.soar-sidebar a.nav-item {
+  display: block;
+  padding: 12px 24px;
+  color: #d1d5db;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  font-size: 14px;
+}
+.soar-sidebar a.nav-item:hover { background: #111827; color: #fff; }
+.soar-sidebar a.nav-item.active {
+  background: #111827;
+  color: #fff;
+  border-left-color: var(--soar-brand);
+}
+
+.soar-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.soar-header {
+  height: var(--soar-header-h);
+  background: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.soar-header h2 { margin: 0; font-size: 16px; font-weight: 600; }
+
+.soar-content {
+  flex: 1;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.metric-card {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.metric-card .label { font-size: 13px; color: var(--el-text-color-secondary); margin-bottom: 8px; }
+.metric-card .value { font-size: 26px; font-weight: 600; }
+.metric-card .hint { font-size: 12px; color: var(--el-text-color-secondary); margin-top: 6px; }
+
+.chart-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } }
+.panel {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 16px;
+}
+.panel h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
+.json-viewer {
+  font-family: "Consolas", "Monaco", monospace;
+  font-size: 13px;
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 12px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.sev-critical { color: #dc2626; font-weight: 600; }
+.sev-high { color: #f97316; font-weight: 600; }
+.sev-medium { color: #eab308; }
+.sev-low { color: #16a34a; }
+.sev-info { color: #6b7280; }
+
+.status-healthy { color: #16a34a; }
+.status-degraded { color: #f97316; }
+.status-down { color: #dc2626; }
+
+html.dark .soar-sidebar { background: #0f172a; }
+html.dark .json-viewer { background: #020617; }
+
+@media (max-width: 640px) {
+  .soar-sidebar { width: 64px; }
+  .soar-sidebar .brand { font-size: 14px; }
+  .soar-sidebar a.nav-item { padding: 12px 0; text-align: center; font-size: 12px; }
+  .soar-content { padding: 12px; }
+}

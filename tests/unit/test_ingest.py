@@ -1,0 +1,365 @@
+"""Unit tests for the ingestion layer (采集Agent)."""
+from __future__ import annotations
+
+import asyncio
+import json
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.ingest.router import router as ingest_router
+from app.ingest.service import (
+    MAX_PAYLOAD_BYTES,
+    IngestService,
+    PayloadTooLargeError,
+    set_ingest_service,
+)
+from connectors.syslog import parse_syslog_line
+from connectors.webhook import WebhookConnector
+
+
+def _make_app(service: IngestService) -> FastAPI:
+    app = FastAPI()
+    set_ingest_service(service)
+    app.include_router(ingest_router)
+    return app
+
+
+def test_webhook_accepts_json_payload() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+
+    resp = client.post(
+        "/api/v1/ingest/webhook/test",
+        json={"alertId": "abc", "severity": "High"},
+    )
+    assert resp.status_code == 202
+    body = resp.json()
+    assert body["status"] == "accepted"
+    assert "alert_id" in body
+    assert len(service.records) == 1
+    assert service.records[0]["raw_payload"] == {"alertId": "abc", "severity": "High"}
+
+
+def test_webhook_tolerates_malformed_json() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+
+    resp = client.post(
+        "/api/v1/ingest/webhook/test",
+        data="not json{{",
+        headers={"content-type": "application/json"},
+    )
+    assert resp.status_code == 202
+    assert len(service.records) == 1
+    assert "_raw_text" in service.records[0]["raw_payload"]
+
+
+def test_webhook_rejects_oversized_body() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+
+    big = {"blob": "x" * (MAX_PAYLOAD_BYTES + 1024)}
+    resp = client.post("/api/v1/ingest/webhook/test", json=big)
+    assert resp.status_code == 413
+
+
+def test_ingest_service_size_check_raises() -> None:
+    service = IngestService()
+    with pytest.raises(PayloadTooLargeError):
+        asyncio.run(
+            service.accept(
+                source="t",
+                raw={"x": "y" * (MAX_PAYLOAD_BYTES + 10)},
+            )
+        )
+
+
+def test_ingest_service_trace_id_propagates() -> None:
+    service = IngestService()
+    result = asyncio.run(
+        service.accept(source="t", raw={"k": 1}, trace_id="trace-xyz")
+    )
+    assert result["trace_id"] == "trace-xyz"
+    assert service.records[0]["trace_id"] == "trace-xyz"
+
+
+def test_ingest_service_dispatches_to_normalizer() -> None:
+    captured: list[dict[str, Any]] = []
+
+    async def fake_norm(record: dict[str, Any]) -> None:
+        captured.append(record)
+
+    service = IngestService(normalize_handler=fake_norm)
+
+    async def run() -> None:
+        await service.accept(source="t", raw={"x": 1})
+        # let the fire-and-forget task complete
+        await asyncio.sleep(0.01)
+
+    asyncio.run(run())
+    assert captured and captured[0]["raw_payload"] == {"x": 1}
+
+
+def test_webhook_connector_reports_status() -> None:
+    received: list[dict[str, Any]] = []
+
+    async def handler(env: dict[str, Any]) -> None:
+        received.append(env)
+
+    wc = WebhookConnector(handler)
+    asyncio.run(wc.start())
+    asyncio.run(wc.receive(source="sub", raw={"a": 1}, meta={"x": "y"}))
+    assert wc.status.received_total == 1
+    assert received[0]["raw"] == {"a": 1}
+    assert received[0]["meta"]["sub_source"] == "sub"
+
+
+def test_webhook_connector_does_not_crash_on_handler_error() -> None:
+    async def bad_handler(env: dict[str, Any]) -> None:
+        raise RuntimeError("boom")
+
+    wc = WebhookConnector(bad_handler)
+    asyncio.run(wc.receive(source="x", raw={"a": 1}))
+    assert wc.status.failed_total == 1
+    assert wc.status.last_error is not None
+
+
+def test_syslog_parse_rfc5424() -> None:
+    line = (
+        "<165>1 2026-04-24T10:15:00Z host.local myapp 1234 ID47 - "
+        "an application event log entry"
+    )
+    out = parse_syslog_line(line)
+    assert out["format"] == "rfc5424"
+    assert out["hostname"] == "host.local"
+    assert out["app_name"] == "myapp"
+
+
+def test_syslog_parse_rfc3164() -> None:
+    line = "<34>Oct 11 22:14:15 mymachine su: 'su root' failed"
+    out = parse_syslog_line(line)
+    assert out["format"] == "rfc3164"
+    assert out["hostname"] == "mymachine"
+    assert out["tag"] == "su"
+
+
+def test_syslog_parse_cef() -> None:
+    line = (
+        "<134>CEF:0|Fortinet|FortiGate|6.0|13056|url-filter|3|"
+        "src=10.0.0.1 dst=8.8.8.8 spt=1234 dpt=80 act=blocked cat=malware"
+    )
+    out = parse_syslog_line(line)
+    assert out["format"] == "cef"
+    assert out["vendor"] == "Fortinet"
+    assert out["extension"]["src"] == "10.0.0.1"
+    assert out["extension"]["act"] == "blocked"
+
+
+def test_syslog_parse_unknown_line_does_not_crash() -> None:
+    out = parse_syslog_line("just a plain text line with no syslog framing")
+    assert out["format"] == "unknown"
+
+
+def test_webhook_empty_body_accepted() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    resp = client.post("/api/v1/ingest/webhook/test", content=b"")
+    assert resp.status_code == 202
+    assert service.records[0]["raw_payload"] == {}
+
+
+def test_health_endpoint() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    resp = client.get("/api/v1/ingest/health")
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "ok"}
+
+
+# ---------------------------------------------------------------------------
+# Expanded boundary batch
+# ---------------------------------------------------------------------------
+
+
+def test_webhook_custom_trace_id_is_respected() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    resp = client.post(
+        "/api/v1/ingest/webhook/mde",
+        json={"x": 1},
+        headers={"x-trace-id": "trace-123"},
+    )
+    assert resp.status_code == 202
+    assert service.records[-1]["trace_id"] == "trace-123"
+
+
+def test_webhook_content_length_preflight_rejects() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    huge = "a" * (MAX_PAYLOAD_BYTES + 5)
+    resp = client.post(
+        "/api/v1/ingest/webhook/x",
+        data=huge,
+        headers={"content-type": "text/plain"},
+    )
+    assert resp.status_code == 413
+
+
+def test_webhook_non_utf8_body_tolerated() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    resp = client.post(
+        "/api/v1/ingest/webhook/x",
+        data=b"\xff\xfe\xfd",
+        headers={"content-type": "application/octet-stream"},
+    )
+    assert resp.status_code == 202
+    assert "_raw_text" in service.records[-1]["raw_payload"]
+
+
+def test_webhook_arbitrary_nested_json_preserved() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    raw = {"a": [1, 2, {"b": "c"}], "d": None}
+    resp = client.post("/api/v1/ingest/webhook/x", json=raw)
+    assert resp.status_code == 202
+    assert service.records[-1]["raw_payload"] == raw
+
+
+def test_webhook_source_path_param_stored_as_source() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    client.post("/api/v1/ingest/webhook/vendor-xyz", json={})
+    assert service.records[-1]["source"] == "vendor-xyz"
+
+
+def test_connectors_endpoint_reports_webhook_after_traffic() -> None:
+    service = IngestService()
+    app = _make_app(service)
+    client = TestClient(app)
+    client.post("/api/v1/ingest/webhook/x", json={"k": 1})
+    resp = client.get("/api/v1/ingest/connectors")
+    assert resp.status_code == 200
+    data = resp.json()
+    names = {c["name"] for c in data}
+    assert "webhook" in names
+    webhook_status = next(c for c in data if c["name"] == "webhook")
+    assert webhook_status["received_total"] >= 1
+
+
+def test_ingest_service_records_contain_all_required_fields() -> None:
+    svc = IngestService()
+    asyncio.run(svc.accept(source="s", raw={"a": 1}))
+    r = svc.records[0]
+    for key in ("alert_id", "source", "received_at", "raw_payload", "meta", "status"):
+        assert key in r
+
+
+def test_ingest_service_received_at_is_utc() -> None:
+    svc = IngestService()
+    r = asyncio.run(svc.accept(source="s", raw={}))
+    from datetime import timezone as _tz
+    assert r["received_at"].tzinfo is _tz.utc
+
+
+def test_ingest_service_custom_store_callback_invoked() -> None:
+    stored: list = []
+
+    async def store(rec):
+        stored.append(rec)
+
+    svc = IngestService(store=store)
+    asyncio.run(svc.accept(source="s", raw={"a": 1}))
+    assert len(stored) == 1
+    assert svc.records == []
+
+
+def test_ingest_service_store_failure_does_not_lose_alert() -> None:
+    async def store(rec):
+        raise RuntimeError("db down")
+
+    svc = IngestService(store=store)
+    r = asyncio.run(svc.accept(source="s", raw={"a": 1}))
+    assert r["alert_id"] is not None
+
+
+def test_ingest_service_normalize_exception_does_not_propagate() -> None:
+    async def bad_norm(record):
+        raise RuntimeError("norm broken")
+
+    svc = IngestService(normalize_handler=bad_norm)
+
+    async def run():
+        r = await svc.accept(source="s", raw={"a": 1})
+        await asyncio.sleep(0.02)
+        return r
+
+    r = asyncio.run(run())
+    assert r["alert_id"] is not None
+
+
+@pytest.mark.parametrize(
+    "line,expected_format",
+    [
+        ("<13>Oct 10 22:14:15 host app: msg", "rfc3164"),
+        ("<165>1 2026-04-24T10:15:00Z host app 1 ID - msg", "rfc5424"),
+        ("<134>CEF:0|V|P|1|sig|name|5|src=1.1.1.1", "cef"),
+        ("plain text", "unknown"),
+        ("", "empty"),
+    ],
+)
+def test_parse_syslog_line_matrix(line, expected_format) -> None:
+    assert parse_syslog_line(line)["format"] == expected_format
+
+
+def test_parse_syslog_cef_extension_with_spaces_in_value() -> None:
+    line = "CEF:0|V|P|1|1|n|3|src=1.1.1.1 msg=hello world cat=x"
+    out = parse_syslog_line(line)
+    assert out["extension"]["src"] == "1.1.1.1"
+    assert out["extension"]["msg"] == "hello world"
+    assert out["extension"]["cat"] == "x"
+
+
+def test_parse_syslog_rfc5424_facility_severity_decoded() -> None:
+    line = "<165>1 2026-04-24T10:15:00Z h a 1 ID - m"
+    out = parse_syslog_line(line)
+    assert out["facility"] == 20
+    assert out["severity_num"] == 5
+
+
+def test_webhook_connector_start_stop_transitions_state() -> None:
+    from connectors.base import ConnectorState
+
+    async def h(env):
+        pass
+
+    wc = WebhookConnector(h)
+    assert wc.status.state is ConnectorState.STOPPED
+    asyncio.run(wc.start())
+    assert wc.status.state is ConnectorState.RUNNING
+    asyncio.run(wc.stop())
+    assert wc.status.state is ConnectorState.STOPPED
+
+
+def test_webhook_connector_status_to_dict_serializable() -> None:
+    async def h(env):
+        pass
+    wc = WebhookConnector(h)
+    asyncio.run(wc.receive(source="x", raw={"a": 1}))
+    d = wc.status.to_dict()
+    assert d["received_total"] == 1
+    assert d["state"] == "stopped"
+    assert d["last_received_at"] is not None

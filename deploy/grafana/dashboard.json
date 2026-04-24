@@ -1,0 +1,91 @@
+{
+  "annotations": {"list": []},
+  "title": "SOAR Agent V1 — 运营看板",
+  "uid": "soar-agent-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "tags": ["soar", "security", "agent"],
+  "templating": {
+    "list": [
+      {"name": "source", "type": "query", "datasource": "Prometheus",
+       "query": "label_values(alerts_processed_total, source)", "includeAll": true, "multi": true},
+      {"name": "device_type", "type": "query", "datasource": "Prometheus",
+       "query": "label_values(alert_ingestion_latency_seconds_bucket, device_type)", "includeAll": true, "multi": true}
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat", "title": "告警总吞吐（5m rate）",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [{"expr": "sum(rate(alerts_processed_total[5m]))", "legendFormat": "events/s"}],
+      "fieldConfig": {"defaults": {"unit": "ops"}}
+    },
+    {
+      "type": "stat", "title": "处置成功率（15m）",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [{"expr": "sum(rate(remediation_success_rate{result=\"success\"}[15m])) / sum(rate(remediation_success_rate[15m]))"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 0.9}, {"color": "green", "value": 0.98}]}}}
+    },
+    {
+      "type": "stat", "title": "活跃数据库连接",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [{"expr": "db_pool_active_connections"}]
+    },
+    {
+      "type": "stat", "title": "等待队列（DB）",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "targets": [{"expr": "db_pool_waiting_queue"}],
+      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 5}, {"color": "red", "value": 20}]}}}
+    },
+
+    {
+      "type": "timeseries", "title": "告警接入延迟 P50/P95/P99",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (le) (rate(alert_ingestion_latency_seconds_bucket{source=~\"$source\", device_type=~\"$device_type\"}[5m])))", "legendFormat": "P50"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(alert_ingestion_latency_seconds_bucket{source=~\"$source\", device_type=~\"$device_type\"}[5m])))", "legendFormat": "P95"},
+        {"expr": "histogram_quantile(0.99, sum by (le) (rate(alert_ingestion_latency_seconds_bucket{source=~\"$source\", device_type=~\"$device_type\"}[5m])))", "legendFormat": "P99"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+
+    {
+      "type": "timeseries", "title": "降噪处理耗时（by rule_type）",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum by (le, rule_type) (rate(noise_reduction_duration_seconds_bucket[5m])))", "legendFormat": "P95 {{rule_type}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+
+    {
+      "type": "timeseries", "title": "处理状态分布",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "targets": [
+        {"expr": "sum by (status) (rate(alerts_processed_total[5m]))", "legendFormat": "{{status}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "ops"}}
+    },
+
+    {
+      "type": "timeseries", "title": "处置动作成功率（by action_type）",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "targets": [
+        {"expr": "sum by (action_type) (rate(remediation_success_rate{result=\"success\"}[15m])) / sum by (action_type) (rate(remediation_success_rate[15m]))", "legendFormat": "{{action_type}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}}
+    },
+
+    {
+      "type": "timeseries", "title": "HTTP 请求延迟 P95（by endpoint）",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 20},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "{{endpoint}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+"""IngestService: persists raw alerts and hands them to the normalizer.
+
+The service deliberately does as little as possible on the hot path so
+that the webhook returns quickly (<100ms P95). Normalization is queued
+to run as a background task.
+
+Integration with the core layer is defensive: if ``core.db`` / ``core.log`` /
+``core.metrics`` are not yet available (they are being built in parallel),
+the service falls back to stdlib logging and in-memory storage so the
+ingest pipeline still functions end-to-end in tests.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Awaitable, Callable, Optional
+
+try:
+    from core.log import get_logger  # type: ignore
+except Exception:  # noqa: BLE001
+    def get_logger(name: str) -> logging.Logger:
+        return logging.getLogger(name)
+
+try:
+    from core.metrics import observe_ingest_latency  # type: ignore
+except Exception:  # noqa: BLE001
+    def observe_ingest_latency(source: str, seconds: float) -> None:
+        return None
+
+logger = get_logger("ingest.service")
+
+MAX_PAYLOAD_BYTES = 1 * 1024 * 1024  # 1 MiB
+
+
+class PayloadTooLargeError(ValueError):
+    """Raised when an incoming payload exceeds ``MAX_PAYLOAD_BYTES``."""
+
+
+class IngestService:
+    """Stateful service that accepts raw alerts and dispatches normalization.
+
+    Parameters
+    ----------
+    normalize_handler:
+        Async callable invoked for every accepted alert envelope. Typically
+        ``NormalizeService.handle``. If omitted, raw alerts are simply
+        stored and a warning is logged.
+    store:
+        Optional async callable ``(record: dict) -> None`` used to persist
+        the raw alert. When omitted, records accumulate in an in-memory
+        list (``self.records``) — useful for tests and local dev before
+        the DB layer lands.
+    """
+
+    def __init__(
+        self,
+        normalize_handler: Optional[Callable[[dict[str, Any]], Awaitable[None]]] = None,
+        store: Optional[Callable[[dict[str, Any]], Awaitable[None]]] = None,
+    ) -> None:
+        self._normalize_handler = normalize_handler
+        self._store = store
+        self.records: list[dict[str, Any]] = []
+
+    async def accept(
+        self,
+        source: str,
+        raw: Any,
+        *,
+        meta: Optional[dict[str, Any]] = None,
+        trace_id: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Accept a raw alert. Fast path: assign ID, persist, schedule work.
+
+        Returns the created record (including ``alert_id`` and
+        ``received_at``). Never raises for bad payload content; only
+        raises for hard limits (payload too large) so the caller can
+        return the right HTTP code.
+        """
+        start = datetime.now(timezone.utc)
+        self._check_size(raw)
+
+        alert_id = uuid.uuid4()
+        record: dict[str, Any] = {
+            "alert_id": alert_id,
+            "source": source,
+            "received_at": start,
+            "raw_payload": raw,
+            "meta": meta or {},
+            "status": "received",
+            "trace_id": trace_id,
+        }
+
+        try:
+            if self._store is not None:
+                await self._store(record)
+            else:
+                self.records.append(record)
+        except Exception as exc:  # noqa: BLE001
+            logger.error(
+                "ingest.store_failed trace_id=%s alert_id=%s err=%r",
+                trace_id, alert_id, exc,
+            )
+            # Fall through: we still hand it to normalization so the alert
+            # is not lost in memory-only dev setups.
+
+        if self._normalize_handler is not None:
+            # Fire-and-forget so the HTTP response returns quickly.
+            asyncio.create_task(self._safe_normalize(record))
+        else:
+            logger.warning("ingest.no_normalizer alert_id=%s", alert_id)
+
+        elapsed = (datetime.now(timezone.utc) - start).total_seconds()
+        try:
+            observe_ingest_latency(source, elapsed)
+        except Exception:  # noqa: BLE001
+            pass
+
+        logger.info(
+            "ingest.accepted source=%s alert_id=%s trace_id=%s latency_ms=%.2f",
+            source, alert_id, trace_id, elapsed * 1000,
+        )
+        return record
+
+    async def _safe_normalize(self, record: dict[str, Any]) -> None:
+        try:
+            await self._normalize_handler(record)  # type: ignore[misc]
+        except Exception as exc:  # noqa: BLE001
+            logger.error(
+                "normalize.dispatch_failed alert_id=%s err=%r",
+                record.get("alert_id"), exc,
+            )
+
+    @staticmethod
+    def _check_size(raw: Any) -> None:
+        try:
+            if isinstance(raw, (bytes, bytearray)):
+                size = len(raw)
+            elif isinstance(raw, str):
+                size = len(raw.encode("utf-8", errors="replace"))
+            else:
+                size = len(json.dumps(raw, default=str).encode("utf-8"))
+        except Exception:  # noqa: BLE001
+            return
+        if size > MAX_PAYLOAD_BYTES:
+            raise PayloadTooLargeError(
+                f"payload size {size} exceeds limit {MAX_PAYLOAD_BYTES}"
+            )
+
+
+_default_service: Optional[IngestService] = None
+
+
+def get_ingest_service() -> IngestService:
+    """FastAPI dependency: returns a process-wide ``IngestService``."""
+    global _default_service
+    if _default_service is None:
+        _default_service = IngestService()
+    return _default_service
+
+
+def set_ingest_service(service: IngestService) -> None:
+    """Override the process-wide ingest service (used at app startup)."""
+    global _default_service
+    _default_service = service

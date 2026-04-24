@@ -1,0 +1,206 @@
+# 降噪基线规则库（YAML）
+# 【降噪Agent·降噪与事件关联】
+# 该文件支持热更新；RuleLoader 监听 mtime 变化后会重新加载。
+version: 1
+rules:
+  - id: R001
+    name: 内部扫描器白名单
+    type: whitelist
+    enabled: true
+    confidence: 1.0
+    params:
+      scanner_ips:
+        - 10.0.100.0/24
+        - 192.168.200.5
+
+  - id: R002
+    name: 健康检查探测
+    type: whitelist
+    enabled: true
+    confidence: 1.0
+    params:
+      health_check_domains:
+        - healthcheck.internal
+        - probe.internal.local
+
+  - id: R003
+    name: 良性管理工具
+    type: whitelist
+    enabled: true
+    confidence: 0.95
+    params:
+      benign_tools:
+        - ansible.exe
+        - salt-minion
+        - puppet-agent
+        - wazuh-agent
+
+  - id: R004
+    name: 5分钟去重
+    type: dedup
+    enabled: true
+    confidence: 1.0
+    params:
+      window_minutes: 5
+
+  - id: R005
+    name: 高频噪声抑制
+    type: noise
+    enabled: true
+    confidence: 0.9
+    params:
+      mode: high_freq
+      window_minutes: 60
+      threshold: 100
+
+  - id: R006
+    name: 低置信度过滤
+    type: noise
+    enabled: true
+    confidence: 0.85
+    params:
+      mode: low_confidence
+      confidence_below: 0.3
+
+  - id: R007
+    name: 测试环境告警
+    type: whitelist
+    enabled: true
+    confidence: 0.9
+    params:
+      hostname_keywords:
+        - test
+        - staging
+        - dev-sandbox
+
+  - id: R008
+    name: 已知误报签名
+    type: noise
+    enabled: true
+    confidence: 0.8
+    params:
+      mode: known_fp
+      fp_rule_names:
+        - EICAR_TEST_FILE
+        - Generic_PUP_Signal
+        - MS_Defender_HeuristicDemo
+
+  - id: R009
+    name: 非工作时段Low资产降级
+    type: severity_recalc
+    enabled: true
+    confidence: 0.7
+    params:
+      mode: off_hours_downgrade
+      delta: 1
+
+  - id: R010
+    name: 核心资产升级
+    type: severity_recalc
+    enabled: true
+    confidence: 0.9
+    params:
+      mode: asset_upgrade
+      delta: 1
+      target_asset:
+        - Critical
+
+  - id: R011
+    name: 15分钟聚合
+    type: aggregation
+    enabled: true
+    confidence: 1.0
+    params:
+      window_minutes: 15
+
+  - id: R012
+    name: 威胁情报公开白名单
+    type: whitelist
+    enabled: true
+    confidence: 0.95
+    params:
+      threat_intel_safe:
+        - 8.8.8.8
+        - 1.1.1.1
+        - 9.9.9.9
+
+  - id: R013
+    name: 安全扫描工具规则白名单
+    type: whitelist
+    enabled: true
+    confidence: 0.9
+    params:
+      safe_rule_names:
+        - nessus_internal_scan
+        - qualys_scheduled_scan
+
+  - id: R014
+    name: 历史误报率降级
+    type: severity_recalc
+    enabled: true
+    confidence: 0.75
+    params:
+      mode: fp_history_downgrade
+      delta: 1
+      fp_rate_above: 0.6
+
+  - id: R015
+    name: 高资产升级
+    type: severity_recalc
+    enabled: true
+    confidence: 0.85
+    params:
+      mode: asset_upgrade
+      delta: 1
+      target_asset:
+        - High
+
+  - id: R016
+    name: 容器探针流量白名单
+    type: whitelist
+    enabled: true
+    confidence: 0.9
+    params:
+      health_check_domains:
+        - kube-probe.local
+        - livez.internal
+
+  - id: R017
+    name: 超低置信度抑制
+    type: noise
+    enabled: true
+    confidence: 0.9
+    params:
+      mode: low_confidence
+      confidence_below: 0.15
+
+  - id: R018
+    name: 跳板机白名单
+    type: whitelist
+    enabled: true
+    confidence: 0.95
+    params:
+      scanner_ips:
+        - 10.0.50.10
+        - 10.0.50.11
+
+  - id: R019
+    name: 蓝军演练规则抑制
+    type: noise
+    enabled: true
+    confidence: 0.85
+    params:
+      mode: known_fp
+      fp_rule_names:
+        - PurpleTeam_Exercise_Simulated
+        - Atomic_Red_Team_T1059
+
+  - id: R020
+    name: 合规审计主机白名单
+    type: whitelist
+    enabled: true
+    confidence: 0.9
+    params:
+      hostname_keywords:
+        - audit-scanner
+        - compliance-probe

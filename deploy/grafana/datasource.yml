@@ -1,0 +1,9 @@
+# 【部署Agent·部署与运维】Grafana datasource 配置（供 provisioning 使用）
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

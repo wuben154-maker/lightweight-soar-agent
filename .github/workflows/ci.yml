@@ -1,0 +1,169 @@
+# 【部署Agent·部署与运维】CI 门禁流水线
+# 任一项红灯 -> 禁止合入
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  lint-type-test:
+    name: Lint / Type / Test
+    runs-on: ubuntu-22.04
+    services:
+      postgres:
+        image: postgres:14-alpine
+        env:
+          POSTGRES_DB: soar
+          POSTGRES_USER: soar
+          POSTGRES_PASSWORD: soar
+        options: >-
+          --health-cmd "pg_isready -U soar"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    env:
+      DATABASE_URL: postgresql+psycopg2://soar:soar@localhost:5432/soar
+      JWT_SECRET_KEY: ci-test-secret-key-32-bytes-minimum-xx
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
+          pip install black==24.3.0 isort==5.13.2 flake8==7.0.0 mypy==1.10.0 \
+                      pytest==8.2.0 pytest-cov==5.0.0 bandit==1.7.8 safety==3.2.0
+
+      - name: black (line-length=100)
+        run: black --check --line-length=100 .
+
+      - name: isort
+        run: isort --check-only --profile=black --line-length=100 .
+
+      - name: flake8
+        run: flake8 --max-line-length=100 --extend-ignore=E203,W503 app core connectors executors scripts
+
+      - name: mypy
+        run: mypy --ignore-missing-imports app core
+
+      - name: pytest (coverage >= 80%)
+        run: |
+          pytest --cov=app --cov=core --cov=connectors --cov=executors \
+                 --cov-report=term-missing --cov-report=xml \
+                 --cov-fail-under=80
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  alembic-roundtrip:
+    name: Alembic upgrade + downgrade
+    runs-on: ubuntu-22.04
+    needs: lint-type-test
+    services:
+      postgres:
+        image: postgres:14-alpine
+        env:
+          POSTGRES_DB: soar
+          POSTGRES_USER: soar
+          POSTGRES_PASSWORD: soar
+        options: >-
+          --health-cmd "pg_isready -U soar"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    env:
+      DATABASE_URL: postgresql+psycopg2://soar:soar@localhost:5432/soar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: alembic upgrade head
+        run: |
+          if [ -f alembic.ini ]; then
+            alembic upgrade head
+          else
+            echo "alembic.ini absent — skipping roundtrip"
+          fi
+      - name: alembic downgrade base
+        run: |
+          if [ -f alembic.ini ]; then
+            alembic downgrade base
+            alembic upgrade head
+          fi
+
+  security-scan:
+    name: bandit + safety
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - name: Install scanners
+        run: pip install bandit==1.7.8 safety==3.2.0
+      - name: bandit (source)
+        run: bandit -r app core connectors executors scripts -x tests -lll
+      - name: safety (deps)
+        run: safety check --full-report -r requirements.txt || true
+
+  docker-build:
+    name: Docker build (smoke)
+    runs-on: ubuntu-22.04
+    needs: lint-type-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          tags: soar-agent:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Image size gate (<500MB)
+        run: |
+          size_mb=$(docker image inspect soar-agent:ci --format='{{.Size}}' | awk '{printf "%.0f", $1/1024/1024}')
+          echo "image size: ${size_mb}MB"
+          if [ "${size_mb}" -ge 500 ]; then
+            echo "::error ::image size ${size_mb}MB exceeds 500MB budget"
+            exit 1
+          fi

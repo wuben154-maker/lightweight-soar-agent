@@ -1,0 +1,27 @@
+# 【安全Agent·安全与合规】
+# Bandit 静态安全扫描配置
+# 使用：bandit -r . -c .bandit.yml
+skips:
+  - B101  # assert_used：单元测试中大量使用 assert，允许
+  - B104  # hardcoded_bind_all_interfaces：容器内部署场景允许 0.0.0.0
+
+exclude_dirs:
+  - tests
+  - .venv
+  - build
+  - dist
+  - docs
+  - web/node_modules
+
+# 只审计代码目录
+targets:
+  - app
+  - core
+  - connectors
+  - executors
+  - scripts
+
+# 严重级别：LOW/MEDIUM/HIGH，默认 LOW 起报
+# 置信级别：LOW/MEDIUM/HIGH
+level: LOW
+confidence: LOW

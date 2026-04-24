@@ -1,0 +1,240 @@
+[
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:00:00+00:00",
+    "expected_decision": "queued",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:01:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:02:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:03:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:04:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:00:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:01:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:02:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:03:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "mde",
+    "category": "SuspiciousActivity",
+    "host": "win-005",
+    "user": "bob",
+    "indicator": "svchost renamed",
+    "timestamp": "2026-04-20T00:04:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "dedup_5min_window"
+  },
+  {
+    "source": "fortigate",
+    "severity": "medium",
+    "category": "Discovery",
+    "src_ip": "10.0.99.99",
+    "dst_ip": "10.0.0.5",
+    "timestamp": "2026-04-20T00:00:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "whitelist_scanner"
+  },
+  {
+    "source": "fortigate",
+    "severity": "medium",
+    "category": "Discovery",
+    "src_ip": "10.0.99.99",
+    "dst_ip": "10.0.0.5",
+    "timestamp": "2026-04-20T00:01:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "whitelist_scanner"
+  },
+  {
+    "source": "fortigate",
+    "severity": "medium",
+    "category": "Discovery",
+    "src_ip": "10.0.99.99",
+    "dst_ip": "10.0.0.5",
+    "timestamp": "2026-04-20T00:02:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "whitelist_scanner"
+  },
+  {
+    "source": "fortigate",
+    "severity": "medium",
+    "category": "Discovery",
+    "src_ip": "10.0.99.99",
+    "dst_ip": "10.0.0.5",
+    "timestamp": "2026-04-20T00:03:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "whitelist_scanner"
+  },
+  {
+    "source": "fortigate",
+    "severity": "medium",
+    "category": "Discovery",
+    "src_ip": "10.0.99.99",
+    "dst_ip": "10.0.0.5",
+    "timestamp": "2026-04-20T00:04:00+00:00",
+    "expected_decision": "suppressed",
+    "reason": "whitelist_scanner"
+  },
+  {
+    "source": "windows",
+    "severity": "low",
+    "event_id": 4625,
+    "timestamp": "2026-04-20T00:00:00+00:00",
+    "host": "win-006",
+    "user": "administrator",
+    "indicator": "known_false_positive_pattern",
+    "expected_decision": "suppressed",
+    "reason": "false_positive_signature"
+  },
+  {
+    "source": "windows",
+    "severity": "low",
+    "event_id": 4625,
+    "timestamp": "2026-04-20T00:01:00+00:00",
+    "host": "win-006",
+    "user": "administrator",
+    "indicator": "known_false_positive_pattern",
+    "expected_decision": "suppressed",
+    "reason": "false_positive_signature"
+  },
+  {
+    "source": "windows",
+    "severity": "low",
+    "event_id": 4625,
+    "timestamp": "2026-04-20T00:02:00+00:00",
+    "host": "win-006",
+    "user": "administrator",
+    "indicator": "known_false_positive_pattern",
+    "expected_decision": "suppressed",
+    "reason": "false_positive_signature"
+  },
+  {
+    "source": "windows",
+    "severity": "low",
+    "event_id": 4625,
+    "timestamp": "2026-04-20T00:03:00+00:00",
+    "host": "win-006",
+    "user": "administrator",
+    "indicator": "known_false_positive_pattern",
+    "expected_decision": "suppressed",
+    "reason": "false_positive_signature"
+  },
+  {
+    "source": "windows",
+    "severity": "low",
+    "event_id": 4625,
+    "timestamp": "2026-04-20T00:04:00+00:00",
+    "host": "win-006",
+    "user": "administrator",
+    "indicator": "known_false_positive_pattern",
+    "expected_decision": "suppressed",
+    "reason": "false_positive_signature"
+  },
+  {
+    "source": "mde",
+    "severity": "high",
+    "category": "Execution",
+    "host": "win-007",
+    "user": "eve",
+    "timestamp": "2026-04-20T00:20:00+00:00",
+    "indicator": "unique exec",
+    "expected_decision": "queued",
+    "reason": "no_dedup_match"
+  },
+  {
+    "source": "mde",
+    "severity": "critical",
+    "category": "Malware",
+    "host": "srv-003",
+    "user": "administrator",
+    "timestamp": "2026-04-20T00:25:00+00:00",
+    "indicator": "ransomware detected",
+    "expected_decision": "escalated",
+    "reason": "critical_severity"
+  },
+  {
+    "source": "mde",
+    "severity": "high",
+    "category": "Execution",
+    "host": "win-008",
+    "user": "alice",
+    "timestamp": "2026-04-20T00:30:00+00:00",
+    "indicator": "auto_block_candidate",
+    "expected_decision": "auto_remediated",
+    "reason": "playbook_auto"
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python *)",
+      "Bash(pip install *)",
+      "Bash(sed -i 's|from \\\\.schemas import|from ._tmp_schemas import|g' app/response/dry_run.py app/response/rollback_manager.py app/response/approval_service.py app/response/service.py app/response/router.py)",
+      "Bash(sed -i 's|from app\\\\.response\\\\.schemas import|from app.response._tmp_schemas import|g' tests/unit/test_response.py)",
+      "Bash(DATABASE_URL=\"postgresql+asyncpg://soar:soar@localhost:5432/soar\" alembic -c migrations/alembic.ini upgrade head --sql)",
+      "Bash(echo \"UPGRADE EXIT=$?\")",
+      "Bash(DATABASE_URL=\"postgresql+asyncpg://soar:soar@localhost:5432/soar\" alembic -c migrations/alembic.ini downgrade base --sql)",
+      "Bash(echo \"DOWNGRADE EXIT=$?\")",
+      "Bash(DATABASE_URL=\"postgresql+asyncpg://soar:soar@localhost:5432/soar\" alembic -c migrations/alembic.ini downgrade 20260424_0001:base --sql)",
+      "Bash(echo \"DN=$?\")",
+      "Bash(DATABASE_URL=\"postgresql+asyncpg://soar:soar@localhost:5432/soar\" alembic -c migrations/alembic.ini downgrade 20260508_0002:20260424_0001 --sql)",
+      "Read(//tmp/**)",
+      "Bash(grep -nA 20 \"R1\\\\|UI\\\\|WebUI\\\\|mock_store\" D:/lightweight-soar-agent/docs/milestones/R1-R8-整改督办单.md)",
+      "Bash(grep -nA 10 \"R1\\\\|UI\\\\|页面\\\\|OpenAPI\" D:/lightweight-soar-agent/docs/milestones/M2-验收标准.md)"
+    ]
+  }
+}

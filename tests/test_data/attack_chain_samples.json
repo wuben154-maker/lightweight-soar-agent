@@ -1,0 +1,285 @@
+[
+  {
+    "pattern_id": "phishing_to_c2",
+    "name": "Phishing → 宏执行 → C2 回连",
+    "expected_incident": true,
+    "alerts": [
+      {
+        "source": "mde",
+        "severity": "medium",
+        "category": "InitialAccess",
+        "timestamp": "2026-04-20T00:00:00+00:00",
+        "host": "win-001",
+        "user": "alice",
+        "indicator": "outlook.exe spawned powershell.exe"
+      },
+      {
+        "source": "mde",
+        "severity": "high",
+        "category": "Execution",
+        "timestamp": "2026-04-20T00:02:00+00:00",
+        "host": "win-001",
+        "user": "alice",
+        "indicator": "powershell.exe -enc ..."
+      },
+      {
+        "source": "fortigate",
+        "severity": "high",
+        "category": "CommandAndControl",
+        "timestamp": "2026-04-20T00:04:00+00:00",
+        "host": "win-001",
+        "src_ip": "10.0.1.1",
+        "dst_ip": "45.77.1.1",
+        "indicator": "beacon traffic to C2"
+      }
+    ]
+  },
+  {
+    "pattern_id": "bruteforce_to_privesc",
+    "name": "SSH 暴破 → 登录成功 → 提权",
+    "expected_incident": true,
+    "alerts": [
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:00:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:01:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:02:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:03:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:04:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:05:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:06:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:07:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:08:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:09:00+00:00",
+        "src_ip": "45.77.1.1",
+        "dst_ip": "10.0.2.5",
+        "indicator": "ssh brute force attempt"
+      },
+      {
+        "source": "windows",
+        "severity": "medium",
+        "category": "InitialAccess",
+        "timestamp": "2026-04-20T00:11:00+00:00",
+        "host": "srv-001",
+        "user": "bob",
+        "event_id": 4624,
+        "indicator": "successful logon"
+      },
+      {
+        "source": "windows",
+        "severity": "high",
+        "category": "PrivilegeEscalation",
+        "timestamp": "2026-04-20T00:13:00+00:00",
+        "host": "srv-001",
+        "user": "bob",
+        "event_id": 4672,
+        "indicator": "special privileges assigned"
+      }
+    ]
+  },
+  {
+    "pattern_id": "malware_lateral",
+    "name": "恶意软件 → 横向移动 → 数据收集",
+    "expected_incident": true,
+    "alerts": [
+      {
+        "source": "mde",
+        "severity": "critical",
+        "category": "Malware",
+        "timestamp": "2026-04-20T00:00:00+00:00",
+        "host": "win-002",
+        "user": "carol",
+        "indicator": "mimikatz.exe detected"
+      },
+      {
+        "source": "windows",
+        "severity": "high",
+        "category": "LateralMovement",
+        "timestamp": "2026-04-20T00:03:00+00:00",
+        "host": "win-003",
+        "user": "carol",
+        "event_id": 4624,
+        "indicator": "remote logon type 3"
+      },
+      {
+        "source": "mde",
+        "severity": "high",
+        "category": "Collection",
+        "timestamp": "2026-04-20T00:05:00+00:00",
+        "host": "win-003",
+        "user": "carol",
+        "indicator": "archive creation with sensitive files"
+      }
+    ]
+  },
+  {
+    "pattern_id": "persistence_chain",
+    "name": "初始访问 → 持久化 → 隐匿",
+    "expected_incident": true,
+    "alerts": [
+      {
+        "source": "mde",
+        "severity": "medium",
+        "category": "InitialAccess",
+        "timestamp": "2026-04-20T00:00:00+00:00",
+        "host": "win-004",
+        "user": "dave",
+        "indicator": "suspicious email attachment"
+      },
+      {
+        "source": "windows",
+        "severity": "high",
+        "category": "Persistence",
+        "timestamp": "2026-04-20T00:02:00+00:00",
+        "host": "win-004",
+        "user": "dave",
+        "event_id": 4698,
+        "indicator": "scheduled task created"
+      },
+      {
+        "source": "mde",
+        "severity": "high",
+        "category": "DefenseEvasion",
+        "timestamp": "2026-04-20T00:04:00+00:00",
+        "host": "win-004",
+        "user": "dave",
+        "indicator": "event log cleared"
+      }
+    ]
+  },
+  {
+    "pattern_id": "exfiltration",
+    "name": "凭据访问 → 数据收集 → 外传",
+    "expected_incident": true,
+    "alerts": [
+      {
+        "source": "mde",
+        "severity": "high",
+        "category": "CredentialAccess",
+        "timestamp": "2026-04-20T00:00:00+00:00",
+        "host": "srv-002",
+        "user": "svc_backup",
+        "indicator": "lsass memory access"
+      },
+      {
+        "source": "mde",
+        "severity": "medium",
+        "category": "Collection",
+        "timestamp": "2026-04-20T00:05:00+00:00",
+        "host": "srv-002",
+        "user": "svc_backup",
+        "indicator": "database dump"
+      },
+      {
+        "source": "fortigate",
+        "severity": "critical",
+        "category": "Exfiltration",
+        "timestamp": "2026-04-20T00:10:00+00:00",
+        "host": "srv-002",
+        "src_ip": "10.0.2.6",
+        "dst_ip": "185.199.3.3",
+        "indicator": "large upload 2GB to external"
+      }
+    ]
+  },
+  {
+    "pattern_id": "unrelated_noise",
+    "name": "不相关告警 (负样本, 不应形成事件)",
+    "expected_incident": false,
+    "alerts": [
+      {
+        "source": "fortigate",
+        "severity": "low",
+        "category": "Discovery",
+        "timestamp": "2026-04-20T00:00:00+00:00",
+        "src_ip": "10.0.0.1",
+        "dst_ip": "10.0.0.2",
+        "indicator": "port scan noise"
+      },
+      {
+        "source": "windows",
+        "severity": "informational",
+        "category": "Discovery",
+        "timestamp": "2026-04-20T01:00:00+00:00",
+        "host": "win-010",
+        "user": "alice",
+        "event_id": 4624,
+        "indicator": "daily logon"
+      }
+    ]
+  }
+]

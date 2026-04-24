@@ -1,0 +1,2271 @@
+[
+  {
+    "alertId": "da6370000000000",
+    "incidentId": "mde-inc-0",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Collection",
+    "title": "MDE alert #0",
+    "description": "Synthetic MDE event 0 for test coverage",
+    "alertCreationTime": "2026-04-20T00:00:00+00:00",
+    "firstEventTime": "2026-04-19T23:59:00+00:00",
+    "lastEventTime": "2026-04-20T00:00:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-018",
+    "computerDnsName": "win-016.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "26adcd7f-1521-4641-9920-b6541b8e84a8",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "ae1603803a839c0cb52f511d9cb8f68d9d9b0341314a5534ea92b26fa8adc305",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.5"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000001",
+    "incidentId": "mde-inc-0",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Persistence",
+    "title": "MDE alert #1",
+    "description": "Synthetic MDE event 1 for test coverage",
+    "alertCreationTime": "2026-04-20T00:01:00+00:00",
+    "firstEventTime": "2026-04-20T00:00:00+00:00",
+    "lastEventTime": "2026-04-20T00:01:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-014",
+    "computerDnsName": "srv-003.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "84ff5223-7836-4ed6-9d41-48eae9feb0da",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "carol"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "43849e63f8101ac616f8fd0ba84a167fe482ed4a92c8c8050eed40ef171cc278",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000002",
+    "incidentId": "mde-inc-0",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CredentialAccess",
+    "title": "MDE alert #2",
+    "description": "Synthetic MDE event 2 for test coverage",
+    "alertCreationTime": "2026-04-20T00:02:00+00:00",
+    "firstEventTime": "2026-04-20T00:01:00+00:00",
+    "lastEventTime": "2026-04-20T00:02:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-013",
+    "computerDnsName": "win-020.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "38ca1ef8-ad79-4a0f-8925-91fa9dd482ae",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "e7310890b01058478be93761a56d0aa0bc138227d1cd1a801c367de206ec4bbc",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.4"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000003",
+    "incidentId": "mde-inc-1",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #3",
+    "description": "Synthetic MDE event 3 for test coverage",
+    "alertCreationTime": "2026-04-20T00:03:00+00:00",
+    "firstEventTime": "2026-04-20T00:02:00+00:00",
+    "lastEventTime": "2026-04-20T00:03:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-009",
+    "computerDnsName": "srv-006.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "68edf6ee-152f-411d-abd1-f8e73997d64a",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "alice"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "07e808d11d6f9901a954a542a7ee09918825134784fc8a8e1e4eb2435ad84e0a",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000004",
+    "incidentId": "mde-inc-1",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "LateralMovement",
+    "title": "MDE alert #4",
+    "description": "Synthetic MDE event 4 for test coverage",
+    "alertCreationTime": "2026-04-20T00:04:00+00:00",
+    "firstEventTime": "2026-04-20T00:03:00+00:00",
+    "lastEventTime": "2026-04-20T00:04:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-017",
+    "computerDnsName": "win-011.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "175c71d7-aa1e-4f41-a256-b79904209456",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "SYSTEM"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "01ee8d9224ecde331ce692edfce0b5ecdc4c1dd3d74c3035df4a6f8f1f2f416b",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000005",
+    "incidentId": "mde-inc-1",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "PrivilegeEscalation",
+    "title": "MDE alert #5",
+    "description": "Synthetic MDE event 5 for test coverage",
+    "alertCreationTime": "2026-04-20T00:05:00+00:00",
+    "firstEventTime": "2026-04-20T00:04:00+00:00",
+    "lastEventTime": "2026-04-20T00:05:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-008",
+    "computerDnsName": "win-013.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "090076b5-c708-4146-b185-c2b654f418d3",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "0e8bba51a55db4466426fae9480469a7737ec218a5dca33037d16a3b73a0cc16",
+        "fileName": "rundll32_payload.dll",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000006",
+    "incidentId": "mde-inc-2",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #6",
+    "description": "Synthetic MDE event 6 for test coverage",
+    "alertCreationTime": "2026-04-20T00:06:00+00:00",
+    "firstEventTime": "2026-04-20T00:05:00+00:00",
+    "lastEventTime": "2026-04-20T00:06:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-008",
+    "computerDnsName": "srv-001.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "03c14dd4-8efe-46fa-ae32-97ae3154f23e",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "SYSTEM"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "f9fe9b8d8eb743ac8a41445823bb168636e9bdc605cdf6b8933605a627290690",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000007",
+    "incidentId": "mde-inc-2",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Execution",
+    "title": "MDE alert #7",
+    "description": "Synthetic MDE event 7 for test coverage",
+    "alertCreationTime": "2026-04-20T00:07:00+00:00",
+    "firstEventTime": "2026-04-20T00:06:00+00:00",
+    "lastEventTime": "2026-04-20T00:07:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-025",
+    "computerDnsName": "win-021.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "9dd8465e-03a6-4175-8c30-912318b13801",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "svc_backup"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "5e4f6d7b0f31f003d9371f7459fbc249e9e6f39d3b4acc908a1a06765e7228a9",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000008",
+    "incidentId": "mde-inc-2",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Discovery",
+    "title": "MDE alert #8",
+    "description": "Synthetic MDE event 8 for test coverage",
+    "alertCreationTime": "2026-04-20T00:08:00+00:00",
+    "firstEventTime": "2026-04-20T00:07:00+00:00",
+    "lastEventTime": "2026-04-20T00:08:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-018",
+    "computerDnsName": "win-021.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "324afc5f-b609-4ca3-9763-87e3fc4f6d7c",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "eve"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "e37960d23c5eb40f1b7cba7c13b49786b5b441318c237bf841332084f8b2d7d9",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000009",
+    "incidentId": "mde-inc-3",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #9",
+    "description": "Synthetic MDE event 9 for test coverage",
+    "alertCreationTime": "2026-04-20T00:09:00+00:00",
+    "firstEventTime": "2026-04-20T00:08:00+00:00",
+    "lastEventTime": "2026-04-20T00:09:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-017",
+    "computerDnsName": "srv-002.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "1189c7aa-04cc-461c-a169-e99d3554e098",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "79a2cf138699c6e49690f1ca413826b7044d134c9c3132420c9de77464879eb9",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.6"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000010",
+    "incidentId": "mde-inc-3",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #10",
+    "description": "Synthetic MDE event 10 for test coverage",
+    "alertCreationTime": "2026-04-20T00:10:00+00:00",
+    "firstEventTime": "2026-04-20T00:09:00+00:00",
+    "lastEventTime": "2026-04-20T00:10:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-018",
+    "computerDnsName": "srv-008.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "363ce810-eb4a-44b3-801c-a955d1daa2d6",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "874f6df7651267a6c0141cdd0d7089770424e70acb4063d1fa2e4b6777239b21",
+        "fileName": "invoice.js",
+        "filePath": "C:\\ProgramData\\svchost_evil.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.6"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000011",
+    "incidentId": "mde-inc-3",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Execution",
+    "title": "MDE alert #11",
+    "description": "Synthetic MDE event 11 for test coverage",
+    "alertCreationTime": "2026-04-20T00:11:00+00:00",
+    "firstEventTime": "2026-04-20T00:10:00+00:00",
+    "lastEventTime": "2026-04-20T00:11:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-020",
+    "computerDnsName": "srv-009.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "0792b469-b06a-467d-823e-ac76b853fd3e",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "8588753b93c0bbc6adf7089dd787b6a27f5baddd65bcd01aefb61ad7be0c4528",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000012",
+    "incidentId": "mde-inc-4",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Discovery",
+    "title": "MDE alert #12",
+    "description": "Synthetic MDE event 12 for test coverage",
+    "alertCreationTime": "2026-04-20T00:12:00+00:00",
+    "firstEventTime": "2026-04-20T00:11:00+00:00",
+    "lastEventTime": "2026-04-20T00:12:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-025",
+    "computerDnsName": "win-016.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "7b66e996-470d-4597-bec1-8e84eef61f1d",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "dave"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "7440cea2759a64d367399f4fa49ab097e4c95a9abadaea479b14b228f8ed4d7c",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000013",
+    "incidentId": "mde-inc-4",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Exfiltration",
+    "title": "MDE alert #13",
+    "description": "Synthetic MDE event 13 for test coverage",
+    "alertCreationTime": "2026-04-20T00:13:00+00:00",
+    "firstEventTime": "2026-04-20T00:12:00+00:00",
+    "lastEventTime": "2026-04-20T00:13:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-015",
+    "computerDnsName": "win-026.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "25239129-5475-4906-85de-ee7547ade860",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "087aa9df130e8e31de462f471e27abf6b26176f057fd1a8f5631d7aa90c3291c",
+        "fileName": "rundll32_payload.dll",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.5"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000014",
+    "incidentId": "mde-inc-4",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Exfiltration",
+    "title": "MDE alert #14",
+    "description": "Synthetic MDE event 14 for test coverage",
+    "alertCreationTime": "2026-04-20T00:14:00+00:00",
+    "firstEventTime": "2026-04-20T00:13:00+00:00",
+    "lastEventTime": "2026-04-20T00:14:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-010",
+    "computerDnsName": "win-001.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "3576d622-cf10-40c3-8a61-78098f2e343e",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "carol"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "8c1d25c9042611759739bea4a0fd61b7e52299b69486c1ae8d6e6d6b554fa711",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "185.199.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000015",
+    "incidentId": "mde-inc-5",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CredentialAccess",
+    "title": "MDE alert #15",
+    "description": "Synthetic MDE event 15 for test coverage",
+    "alertCreationTime": "2026-04-20T00:15:00+00:00",
+    "firstEventTime": "2026-04-20T00:14:00+00:00",
+    "lastEventTime": "2026-04-20T00:15:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-004",
+    "computerDnsName": "srv-009.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "8f3d0672-fac4-4af8-b303-c5399a565135",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "5acdbf9593a31d5c9cdfd9a0ed42b450d962a0b3655bc91029a4a774c164a7a0",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.4"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000016",
+    "incidentId": "mde-inc-5",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Execution",
+    "title": "MDE alert #16",
+    "description": "Synthetic MDE event 16 for test coverage",
+    "alertCreationTime": "2026-04-20T00:16:00+00:00",
+    "firstEventTime": "2026-04-20T00:15:00+00:00",
+    "lastEventTime": "2026-04-20T00:16:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-014",
+    "computerDnsName": "win-009.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "1fbf0a6e-9e16-4361-a7f0-8c4b2e1387e9",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "svc_backup"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "1762838a56b671566a46f2f7b561661db3c1a83c5fa21422c1fa799aeaf5f577",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\ProgramData\\svchost_evil.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000017",
+    "incidentId": "mde-inc-5",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CredentialAccess",
+    "title": "MDE alert #17",
+    "description": "Synthetic MDE event 17 for test coverage",
+    "alertCreationTime": "2026-04-20T00:17:00+00:00",
+    "firstEventTime": "2026-04-20T00:16:00+00:00",
+    "lastEventTime": "2026-04-20T00:17:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-005",
+    "computerDnsName": "win-020.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "82df19cc-5559-4695-8984-0c0b7c4ae8b8",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "alice"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "0d1dd9878ce7ca57201e5b823778254659ca11a4baed5925fb69f46cdadba8a6",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.2.6"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000018",
+    "incidentId": "mde-inc-6",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #18",
+    "description": "Synthetic MDE event 18 for test coverage",
+    "alertCreationTime": "2026-04-20T00:18:00+00:00",
+    "firstEventTime": "2026-04-20T00:17:00+00:00",
+    "lastEventTime": "2026-04-20T00:18:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-022",
+    "computerDnsName": "srv-003.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "13c4a8f1-fec9-4290-b876-a90f908b070f",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "carol"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "24c88b8ae9922b9eb05bf9cc33fce3a97cc86239d075eb811278d1edee665613",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "45.77.1.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000019",
+    "incidentId": "mde-inc-6",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CommandAndControl",
+    "title": "MDE alert #19",
+    "description": "Synthetic MDE event 19 for test coverage",
+    "alertCreationTime": "2026-04-20T00:19:00+00:00",
+    "firstEventTime": "2026-04-20T00:18:00+00:00",
+    "lastEventTime": "2026-04-20T00:19:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-003",
+    "computerDnsName": "win-019.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "39823f69-5b9f-4acf-ae6e-3102eb82490b",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "7014d8b814406c71e908326936a1f188f867af40c5bacb508d2c7bac1c74030e",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.8"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000020",
+    "incidentId": "mde-inc-6",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #20",
+    "description": "Synthetic MDE event 20 for test coverage",
+    "alertCreationTime": "2026-04-20T00:20:00+00:00",
+    "firstEventTime": "2026-04-20T00:19:00+00:00",
+    "lastEventTime": "2026-04-20T00:20:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-013",
+    "computerDnsName": "win-019.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "108ec695-0012-49ef-b7e7-14005a8d7552",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "svc_backup"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "4c667f52b5c4166f241547b277be96ac0a68b20da723a5f0275712554f028e1c",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.4"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000021",
+    "incidentId": "mde-inc-7",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "DefenseEvasion",
+    "title": "MDE alert #21",
+    "description": "Synthetic MDE event 21 for test coverage",
+    "alertCreationTime": "2026-04-20T00:21:00+00:00",
+    "firstEventTime": "2026-04-20T00:20:00+00:00",
+    "lastEventTime": "2026-04-20T00:21:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-013",
+    "computerDnsName": "win-008.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "a1a51851-d8cd-4983-90bf-18d9152967e4",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "2bfcffab8442bb253fc37597f2e16b7669251782d89c28dd842e3f8413f4a91a",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000022",
+    "incidentId": "mde-inc-7",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Discovery",
+    "title": "MDE alert #22",
+    "description": "Synthetic MDE event 22 for test coverage",
+    "alertCreationTime": "2026-04-20T00:22:00+00:00",
+    "firstEventTime": "2026-04-20T00:21:00+00:00",
+    "lastEventTime": "2026-04-20T00:22:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-022",
+    "computerDnsName": "srv-008.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "dc5934b4-9a8d-4fda-9ea8-87775708bc5a",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "0a9ac6a7a4f7ca41077395bbdf258574314693d2595c78740f8f3507ea78d6eb",
+        "fileName": "invoice.js",
+        "filePath": "C:\\ProgramData\\svchost_evil.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000023",
+    "incidentId": "mde-inc-7",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Discovery",
+    "title": "MDE alert #23",
+    "description": "Synthetic MDE event 23 for test coverage",
+    "alertCreationTime": "2026-04-20T00:23:00+00:00",
+    "firstEventTime": "2026-04-20T00:22:00+00:00",
+    "lastEventTime": "2026-04-20T00:23:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-007",
+    "computerDnsName": "win-013.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "9eb86876-a41a-4d95-8bb8-42774056c9a6",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "678d99215f8529600bc82e2e569d98879705164eda94af93078bc6d39b376638",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "185.199.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000024",
+    "incidentId": "mde-inc-8",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CommandAndControl",
+    "title": "MDE alert #24",
+    "description": "Synthetic MDE event 24 for test coverage",
+    "alertCreationTime": "2026-04-20T00:24:00+00:00",
+    "firstEventTime": "2026-04-20T00:23:00+00:00",
+    "lastEventTime": "2026-04-20T00:24:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-005",
+    "computerDnsName": "win-014.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "dfcb08a6-1220-4cad-a046-99fc04936885",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "SYSTEM"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "6f788adac47f44ffcbb778eb498e65c20f1eab3d4841b30e33157a2ff2ae7ac4",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "1.1.1.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000025",
+    "incidentId": "mde-inc-8",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Discovery",
+    "title": "MDE alert #25",
+    "description": "Synthetic MDE event 25 for test coverage",
+    "alertCreationTime": "2026-04-20T00:25:00+00:00",
+    "firstEventTime": "2026-04-20T00:24:00+00:00",
+    "lastEventTime": "2026-04-20T00:25:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-015",
+    "computerDnsName": "srv-006.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "7eaba4a2-2ddc-4f69-a60e-430c76b3f178",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "e2ef67efee091f4f87fd7312742bc9c2ded81a225343cf4b0ab01468eb41e493",
+        "fileName": "rundll32_payload.dll",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000026",
+    "incidentId": "mde-inc-8",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Discovery",
+    "title": "MDE alert #26",
+    "description": "Synthetic MDE event 26 for test coverage",
+    "alertCreationTime": "2026-04-20T00:26:00+00:00",
+    "firstEventTime": "2026-04-20T00:25:00+00:00",
+    "lastEventTime": "2026-04-20T00:26:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-024",
+    "computerDnsName": "win-027.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "787a7938-b8ca-4f68-8b6b-db87b0487917",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "dave"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "a9c885e1de382d7ab7e702698a4040316b80ef7422abf5e7e61fd2d1f62fdcf7",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.8"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000027",
+    "incidentId": "mde-inc-9",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #27",
+    "description": "Synthetic MDE event 27 for test coverage",
+    "alertCreationTime": "2026-04-20T00:27:00+00:00",
+    "firstEventTime": "2026-04-20T00:26:00+00:00",
+    "lastEventTime": "2026-04-20T00:27:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-001",
+    "computerDnsName": "win-023.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "a106e06b-9c5a-41a2-bba3-9cf31808cfd5",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "dave"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "eb1c6ce03109b0b633d084db59a542a340feea67ffac5626c7d4bce8f8233aed",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "104.21.2.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000028",
+    "incidentId": "mde-inc-9",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Execution",
+    "title": "MDE alert #28",
+    "description": "Synthetic MDE event 28 for test coverage",
+    "alertCreationTime": "2026-04-20T00:28:00+00:00",
+    "firstEventTime": "2026-04-20T00:27:00+00:00",
+    "lastEventTime": "2026-04-20T00:28:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-025",
+    "computerDnsName": "win-003.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "d11edce5-2ee3-4946-b462-094f15a34018",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "SYSTEM"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "33e4e33bbcebb63547a45e7cbc5350db089b433938f5c7bb7b5282eff8d1d002",
+        "fileName": "rundll32_payload.dll",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "45.77.1.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000029",
+    "incidentId": "mde-inc-9",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #29",
+    "description": "Synthetic MDE event 29 for test coverage",
+    "alertCreationTime": "2026-04-20T00:29:00+00:00",
+    "firstEventTime": "2026-04-20T00:28:00+00:00",
+    "lastEventTime": "2026-04-20T00:29:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-004",
+    "computerDnsName": "srv-001.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "9f83a6a1-e9b5-4aad-ae53-0490399037b3",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "a0860b848b6f2e83945c1f73b4d1fa0667ab1da5ffee3eb94ea48a2d032dde49",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.8"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000030",
+    "incidentId": "mde-inc-10",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "PrivilegeEscalation",
+    "title": "MDE alert #30",
+    "description": "Synthetic MDE event 30 for test coverage",
+    "alertCreationTime": "2026-04-20T00:30:00+00:00",
+    "firstEventTime": "2026-04-20T00:29:00+00:00",
+    "lastEventTime": "2026-04-20T00:30:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-009",
+    "computerDnsName": "win-006.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "8a8b670b-ac29-4130-872e-1dd58d6c7521",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "6d5cf6c04f75f6aa19cb12bab51045422786051956461eef9262471667143a93",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.2.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000031",
+    "incidentId": "mde-inc-10",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Persistence",
+    "title": "MDE alert #31",
+    "description": "Synthetic MDE event 31 for test coverage",
+    "alertCreationTime": "2026-04-20T00:31:00+00:00",
+    "firstEventTime": "2026-04-20T00:30:00+00:00",
+    "lastEventTime": "2026-04-20T00:31:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-025",
+    "computerDnsName": "win-022.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "cd31b002-fefb-430e-8d12-ce9439ffd85e",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "ddf25f35ff4b7936d61998a8f7b74bdc67a3abc1f768eb8c5e8a1ca5a0fa6cf6",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.8"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000032",
+    "incidentId": "mde-inc-10",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Collection",
+    "title": "MDE alert #32",
+    "description": "Synthetic MDE event 32 for test coverage",
+    "alertCreationTime": "2026-04-20T00:32:00+00:00",
+    "firstEventTime": "2026-04-20T00:31:00+00:00",
+    "lastEventTime": "2026-04-20T00:32:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-005",
+    "computerDnsName": "srv-007.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "42774066-3c71-4764-99f1-e3c913c8473f",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "svc_backup"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "6c985016f1f2473777b54c1daa2f3228f362a609396b3cc11d2574d8a9995d9d",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000033",
+    "incidentId": "mde-inc-11",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CommandAndControl",
+    "title": "MDE alert #33",
+    "description": "Synthetic MDE event 33 for test coverage",
+    "alertCreationTime": "2026-04-20T00:33:00+00:00",
+    "firstEventTime": "2026-04-20T00:32:00+00:00",
+    "lastEventTime": "2026-04-20T00:33:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-021",
+    "computerDnsName": "win-008.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "d33aad8c-30c1-4874-92eb-c08f57766e67",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "2b86262abaf872570502df87a6d710c44827bc811cd5d0b8f1dc4f75d7fc3c95",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000034",
+    "incidentId": "mde-inc-11",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Exfiltration",
+    "title": "MDE alert #34",
+    "description": "Synthetic MDE event 34 for test coverage",
+    "alertCreationTime": "2026-04-20T00:34:00+00:00",
+    "firstEventTime": "2026-04-20T00:33:00+00:00",
+    "lastEventTime": "2026-04-20T00:34:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-014",
+    "computerDnsName": "win-014.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "9003b18c-37ba-4c58-8f2d-ef3a715362bd",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "SYSTEM"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "485b44dfa1fcefd2d3bdca79467ae184e5f50cbb7a5183634d59975a01c71d70",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.9"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000035",
+    "incidentId": "mde-inc-11",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Execution",
+    "title": "MDE alert #35",
+    "description": "Synthetic MDE event 35 for test coverage",
+    "alertCreationTime": "2026-04-20T00:35:00+00:00",
+    "firstEventTime": "2026-04-20T00:34:00+00:00",
+    "lastEventTime": "2026-04-20T00:35:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-011",
+    "computerDnsName": "win-018.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "bd6369ee-eb33-4f23-bdf6-e0e6906d0811",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "eve"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "1aa0abc61131987051db731c1546ddaa199253be973e21b56c3a39b4f0de3936",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.5"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000036",
+    "incidentId": "mde-inc-12",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #36",
+    "description": "Synthetic MDE event 36 for test coverage",
+    "alertCreationTime": "2026-04-20T00:36:00+00:00",
+    "firstEventTime": "2026-04-20T00:35:00+00:00",
+    "lastEventTime": "2026-04-20T00:36:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-003",
+    "computerDnsName": "win-005.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "180881de-3d08-4a03-9c31-ad34569f53a2",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "svc_backup"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "2d95acfc01400c8a86b1894483c86ada1bbd016794bb1bb2f8cb22c4ec0c41b9",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000037",
+    "incidentId": "mde-inc-12",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #37",
+    "description": "Synthetic MDE event 37 for test coverage",
+    "alertCreationTime": "2026-04-20T00:37:00+00:00",
+    "firstEventTime": "2026-04-20T00:36:00+00:00",
+    "lastEventTime": "2026-04-20T00:37:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-003",
+    "computerDnsName": "srv-008.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "edf4f18e-2103-4b03-a1c9-184d188ff7c0",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "carol"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "419b380d3762ed8eb656b4158e2cff174d5803949797c3ec30635def0adb1837",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "45.77.1.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000038",
+    "incidentId": "mde-inc-12",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #38",
+    "description": "Synthetic MDE event 38 for test coverage",
+    "alertCreationTime": "2026-04-20T00:38:00+00:00",
+    "firstEventTime": "2026-04-20T00:37:00+00:00",
+    "lastEventTime": "2026-04-20T00:38:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-015",
+    "computerDnsName": "srv-005.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "b3b6ee30-cb2f-46d5-8b47-2c0c7886bdbe",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "f112d196f345cbb5413c922768f34412adb0d51358a4f067b37c20df2d5aa94d",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.4"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000039",
+    "incidentId": "mde-inc-13",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "SuspiciousActivity",
+    "title": "MDE alert #39",
+    "description": "Synthetic MDE event 39 for test coverage",
+    "alertCreationTime": "2026-04-20T00:39:00+00:00",
+    "firstEventTime": "2026-04-20T00:38:00+00:00",
+    "lastEventTime": "2026-04-20T00:39:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-022",
+    "computerDnsName": "win-008.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "7cf509c5-3751-4d6e-8a7a-e67d121da866",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "alice"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "29d60a2324e0934680423e8accfc587e86253ec0f8cff1a4de0f3dc5dd29cbe0",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000040",
+    "incidentId": "mde-inc-13",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #40",
+    "description": "Synthetic MDE event 40 for test coverage",
+    "alertCreationTime": "2026-04-20T00:40:00+00:00",
+    "firstEventTime": "2026-04-20T00:39:00+00:00",
+    "lastEventTime": "2026-04-20T00:40:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-003",
+    "computerDnsName": "srv-006.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "93f36189-26bc-4875-a353-7cf7c412aba5",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "0090759c52cd02b21851ba955fb6a75b8e95ad6b420b9dc925c9a175155afdab",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000041",
+    "incidentId": "mde-inc-13",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #41",
+    "description": "Synthetic MDE event 41 for test coverage",
+    "alertCreationTime": "2026-04-20T00:41:00+00:00",
+    "firstEventTime": "2026-04-20T00:40:00+00:00",
+    "lastEventTime": "2026-04-20T00:41:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-005",
+    "computerDnsName": "win-023.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "dce34cea-fb82-4a1a-8eaa-3f9936190a6d",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "alice"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "07626e56dc9c37c00415e21ff5feb6a9605f68e8a41687001da713af71c7e4a6",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.2.6"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000042",
+    "incidentId": "mde-inc-14",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #42",
+    "description": "Synthetic MDE event 42 for test coverage",
+    "alertCreationTime": "2026-04-20T00:42:00+00:00",
+    "firstEventTime": "2026-04-20T00:41:00+00:00",
+    "lastEventTime": "2026-04-20T00:42:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-017",
+    "computerDnsName": "win-029.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "1104e6de-ec28-49db-a728-f9f5fa256903",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "dave"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "d92b1ac6c3068fae9346d0989f2f7f23301a3d295bc188d8e0b9c1299f11ccde",
+        "fileName": "invoice.js",
+        "filePath": "C:\\ProgramData\\svchost_evil.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.2.7"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000043",
+    "incidentId": "mde-inc-14",
+    "assignedTo": null,
+    "severity": "high",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Discovery",
+    "title": "MDE alert #43",
+    "description": "Synthetic MDE event 43 for test coverage",
+    "alertCreationTime": "2026-04-20T00:43:00+00:00",
+    "firstEventTime": "2026-04-20T00:42:00+00:00",
+    "lastEventTime": "2026-04-20T00:43:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-002",
+    "computerDnsName": "win-003.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "9cab59b1-647a-4535-83ba-fd23bd8a1d07",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "29b0e53bee0d447b1d2f7d46a33dbcdd82482de03dd37eb4d8a10592d952ebb4",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000044",
+    "incidentId": "mde-inc-14",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Impact",
+    "title": "MDE alert #44",
+    "description": "Synthetic MDE event 44 for test coverage",
+    "alertCreationTime": "2026-04-20T00:44:00+00:00",
+    "firstEventTime": "2026-04-20T00:43:00+00:00",
+    "lastEventTime": "2026-04-20T00:44:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-015",
+    "computerDnsName": "win-015.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "5919d6cf-c181-42dc-9c32-62091e7e15b0",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "svc_sql"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "8dfa722c39fbb4ed7348990ffd894a75454afa3830dc652074e6b9fd5baa7f54",
+        "fileName": "rundll32_payload.dll",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.1.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000045",
+    "incidentId": "mde-inc-15",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "DefenseEvasion",
+    "title": "MDE alert #45",
+    "description": "Synthetic MDE event 45 for test coverage",
+    "alertCreationTime": "2026-04-20T00:45:00+00:00",
+    "firstEventTime": "2026-04-20T00:44:00+00:00",
+    "lastEventTime": "2026-04-20T00:45:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-009",
+    "computerDnsName": "win-017.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "a31501d5-7020-4e15-8099-f54f7b7a68c6",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "33d6e59710a99731a86d2f5fef2d215f5073c92cc2666708bfec800b3e418410",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "104.21.2.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000046",
+    "incidentId": "mde-inc-15",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CredentialAccess",
+    "title": "MDE alert #46",
+    "description": "Synthetic MDE event 46 for test coverage",
+    "alertCreationTime": "2026-04-20T00:46:00+00:00",
+    "firstEventTime": "2026-04-20T00:45:00+00:00",
+    "lastEventTime": "2026-04-20T00:46:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-022",
+    "computerDnsName": "win-028.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "edc2f48b-dd29-4bde-9168-5b90973bb8b1",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1078"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "53fe63b2b925a0e480faa0b66872ba4aa492d1b11133483b4073e50aeda218b1",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Windows\\Temp\\rundll32_payload.dll"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000047",
+    "incidentId": "mde-inc-15",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "DefenseEvasion",
+    "title": "MDE alert #47",
+    "description": "Synthetic MDE event 47 for test coverage",
+    "alertCreationTime": "2026-04-20T00:47:00+00:00",
+    "firstEventTime": "2026-04-20T00:46:00+00:00",
+    "lastEventTime": "2026-04-20T00:47:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-004",
+    "computerDnsName": "win-007.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "355a3a01-d611-4db7-8c30-da106f378d7b",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "eve"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "5a61de02a5ef4b55167db76e22bfd1e7979c9debe77e71a0d8bb3fd8b96b7aa2",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.4"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000048",
+    "incidentId": "mde-inc-16",
+    "assignedTo": null,
+    "severity": "informational",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CommandAndControl",
+    "title": "MDE alert #48",
+    "description": "Synthetic MDE event 48 for test coverage",
+    "alertCreationTime": "2026-04-20T00:48:00+00:00",
+    "firstEventTime": "2026-04-20T00:47:00+00:00",
+    "lastEventTime": "2026-04-20T00:48:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-004",
+    "computerDnsName": "srv-002.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "73defd26-a6b6-42f8-af1a-2390bcafad7b",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "c554886d179175fb0608dcfae8a75ddd5c9b571a05ac851e7db6431d3d35c0aa",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.3"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000049",
+    "incidentId": "mde-inc-16",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CommandAndControl",
+    "title": "MDE alert #49",
+    "description": "Synthetic MDE event 49 for test coverage",
+    "alertCreationTime": "2026-04-20T00:49:00+00:00",
+    "firstEventTime": "2026-04-20T00:48:00+00:00",
+    "lastEventTime": "2026-04-20T00:49:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-003",
+    "computerDnsName": "win-001.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "20b6404f-6630-422b-9b65-fcca682a3a1f",
+    "threatFamilyName": "Emotet",
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "administrator"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "eceb2d1a95e69b3654c29e8d85b833bae2bf28abc89fbae8e6016004cfa20c38",
+        "fileName": "svchost_evil.exe",
+        "filePath": "C:\\Users\\alice\\Downloads\\invoice.js"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.7"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000050",
+    "incidentId": "mde-inc-16",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Collection",
+    "title": "MDE alert #50",
+    "description": "Synthetic MDE event 50 for test coverage",
+    "alertCreationTime": "2026-04-20T00:50:00+00:00",
+    "firstEventTime": "2026-04-20T00:49:00+00:00",
+    "lastEventTime": "2026-04-20T00:50:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-007",
+    "computerDnsName": "win-015.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "44d0e28a-3d8c-4b08-a38d-c9c2561a00f3",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "SYSTEM"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "cc4ae6ff58049cddebac89cf42a2286682945b2250e9a795c5321868133553c8",
+        "fileName": "cobalt.ps1",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.8"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000051",
+    "incidentId": "mde-inc-17",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "InitialAccess",
+    "title": "MDE alert #51",
+    "description": "Synthetic MDE event 51 for test coverage",
+    "alertCreationTime": "2026-04-20T00:51:00+00:00",
+    "firstEventTime": "2026-04-20T00:50:00+00:00",
+    "lastEventTime": "2026-04-20T00:51:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-016",
+    "computerDnsName": "win-003.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "5dbdaa33-a481-4d28-833a-1295757af293",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1053"
+    ],
+    "relatedUser": {
+      "userName": "bob"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "684ed5c70e38f2f801acd618bfcafb27510c89346a60a8a9c9b1e1c41c76a782",
+        "fileName": "invoice.js",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.2.1"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000052",
+    "incidentId": "mde-inc-17",
+    "assignedTo": null,
+    "severity": "low",
+    "status": "InProgress",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "LateralMovement",
+    "title": "MDE alert #52",
+    "description": "Synthetic MDE event 52 for test coverage",
+    "alertCreationTime": "2026-04-20T00:52:00+00:00",
+    "firstEventTime": "2026-04-20T00:51:00+00:00",
+    "lastEventTime": "2026-04-20T00:52:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-024",
+    "computerDnsName": "win-001.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "49cf39fe-33b5-4030-916a-fd3f0c48b83e",
+    "threatFamilyName": "Cobalt",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "alice"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "098f4be56a823d32cddef78411b752a19e579499556033b6d2be754829dd284e",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Users\\Public\\mimikatz.exe"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.0.2"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000053",
+    "incidentId": "mde-inc-17",
+    "assignedTo": null,
+    "severity": "critical",
+    "status": "Resolved",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "Malware",
+    "title": "MDE alert #53",
+    "description": "Synthetic MDE event 53 for test coverage",
+    "alertCreationTime": "2026-04-20T00:53:00+00:00",
+    "firstEventTime": "2026-04-20T00:52:00+00:00",
+    "lastEventTime": "2026-04-20T00:53:00+00:00",
+    "resolvedTime": null,
+    "machineId": "srv-009",
+    "computerDnsName": "srv-009.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "b1a7a873-b2b6-45b6-bc96-f55aa5d436bb",
+    "threatFamilyName": null,
+    "mitreTechniques": [
+      "T1003"
+    ],
+    "relatedUser": {
+      "userName": "alice"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "88f7c53cb47868adc92872fafb75371503e5770f5b8dd482a5ad86e85d779822",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.4.6"
+      }
+    ]
+  },
+  {
+    "alertId": "da6370000000054",
+    "incidentId": "mde-inc-18",
+    "assignedTo": null,
+    "severity": "medium",
+    "status": "New",
+    "classification": null,
+    "determination": null,
+    "investigationState": "Unknown",
+    "detectionSource": "WindowsDefenderAtp",
+    "category": "CommandAndControl",
+    "title": "MDE alert #54",
+    "description": "Synthetic MDE event 54 for test coverage",
+    "alertCreationTime": "2026-04-20T00:54:00+00:00",
+    "firstEventTime": "2026-04-20T00:53:00+00:00",
+    "lastEventTime": "2026-04-20T00:54:00+00:00",
+    "resolvedTime": null,
+    "machineId": "win-012",
+    "computerDnsName": "win-011.corp.local",
+    "rbacGroupName": "default",
+    "aadTenantId": "573715fb-03e9-4898-ab2c-857d661f9ea7",
+    "threatFamilyName": "Mimikatz",
+    "mitreTechniques": [
+      "T1059"
+    ],
+    "relatedUser": {
+      "userName": "dave"
+    },
+    "evidence": [
+      {
+        "entityType": "File",
+        "sha256": "651a79a632928e22e86faebdf39773629c982ae916208ead92e9e8c1ae80fa66",
+        "fileName": "mimikatz.exe",
+        "filePath": "C:\\Temp\\cobalt.ps1"
+      },
+      {
+        "entityType": "Ip",
+        "ipAddress": "10.0.3.1"
+      }
+    ]
+  },
+  {
+    "alertId": "malformed-json-missing-severity",
+    "title": "x"
+  },
+  {
+    "alertId": "",
+    "severity": "critical",
+    "title": ""
+  },
+  {
+    "alertId": "unicode-测试-🔥",
+    "severity": "high",
+    "title": "中文告警"
+  }
+]

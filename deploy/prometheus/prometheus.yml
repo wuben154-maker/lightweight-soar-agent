@@ -1,0 +1,15 @@
+# 【部署Agent·部署与运维】Prometheus 抓取配置
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: soar-app
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8000"]
+
+  - job_name: soar-scheduler
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["scheduler:8001"]

@@ -1,0 +1,886 @@
+[
+  {
+    "EventID": 4726,
+    "Channel": "Application",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:00:00+00:00",
+    "Computer": "win-018.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "SYSTEM",
+      "TargetUserName": "carol",
+      "LogonType": 2,
+      "IpAddress": "10.0.3.7",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-029"
+    }
+  },
+  {
+    "EventID": 4720,
+    "Channel": "System",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:01:00+00:00",
+    "Computer": "srv-001.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 3,
+      "IpAddress": "104.21.2.2",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-002"
+    }
+  },
+  {
+    "EventID": 4726,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:02:00+00:00",
+    "Computer": "win-021.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "bob",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 3,
+      "IpAddress": "10.0.1.4",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "srv-003"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "Application",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:03:00+00:00",
+    "Computer": "win-021.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "svc_backup",
+      "LogonType": 2,
+      "IpAddress": "10.0.0.7",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-005"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Security",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:04:00+00:00",
+    "Computer": "win-003.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "dave",
+      "TargetUserName": "bob",
+      "LogonType": 3,
+      "IpAddress": "10.0.1.4",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "win-003"
+    }
+  },
+  {
+    "EventID": 1102,
+    "Channel": "Application",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:05:00+00:00",
+    "Computer": "srv-005.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "eve",
+      "TargetUserName": "alice",
+      "LogonType": 3,
+      "IpAddress": "10.0.1.6",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-005"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Security",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:06:00+00:00",
+    "Computer": "win-006.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "administrator",
+      "TargetUserName": "alice",
+      "LogonType": 3,
+      "IpAddress": "10.0.3.9",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-024"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Application",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:07:00+00:00",
+    "Computer": "srv-005.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "bob",
+      "LogonType": 3,
+      "IpAddress": "10.0.0.5",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "srv-005"
+    }
+  },
+  {
+    "EventID": 4625,
+    "Channel": "Security",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:08:00+00:00",
+    "Computer": "srv-006.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "dave",
+      "LogonType": 2,
+      "IpAddress": "10.0.3.7",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "srv-008"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "Application",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:09:00+00:00",
+    "Computer": "win-007.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_backup",
+      "TargetUserName": "administrator",
+      "LogonType": 10,
+      "IpAddress": "10.0.4.7",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-007"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "Security",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:10:00+00:00",
+    "Computer": "srv-004.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_backup",
+      "TargetUserName": "carol",
+      "LogonType": 10,
+      "IpAddress": "10.0.4.3",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-023"
+    }
+  },
+  {
+    "EventID": 4726,
+    "Channel": "Application",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:11:00+00:00",
+    "Computer": "win-024.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "svc_sql",
+      "LogonType": 10,
+      "IpAddress": "10.0.2.3",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-016"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "System",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:12:00+00:00",
+    "Computer": "win-024.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "administrator",
+      "TargetUserName": "administrator",
+      "LogonType": 3,
+      "IpAddress": "10.0.0.1",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "win-019"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:13:00+00:00",
+    "Computer": "win-020.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "eve",
+      "LogonType": 2,
+      "IpAddress": "10.0.1.5",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "win-002"
+    }
+  },
+  {
+    "EventID": 4720,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:14:00+00:00",
+    "Computer": "win-007.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "administrator",
+      "LogonType": 3,
+      "IpAddress": "10.0.1.1",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-017"
+    }
+  },
+  {
+    "EventID": 4726,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:15:00+00:00",
+    "Computer": "win-015.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "eve",
+      "TargetUserName": "eve",
+      "LogonType": 2,
+      "IpAddress": "10.0.4.1",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "srv-008"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "Application",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:16:00+00:00",
+    "Computer": "win-021.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "administrator",
+      "TargetUserName": "carol",
+      "LogonType": 3,
+      "IpAddress": "10.0.4.9",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-007"
+    }
+  },
+  {
+    "EventID": 4720,
+    "Channel": "Security",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:17:00+00:00",
+    "Computer": "win-006.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "svc_backup",
+      "LogonType": 3,
+      "IpAddress": "10.0.3.1",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-008"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "Application",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:18:00+00:00",
+    "Computer": "win-025.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "eve",
+      "LogonType": 10,
+      "IpAddress": "10.0.0.3",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "srv-006"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "System",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:19:00+00:00",
+    "Computer": "win-010.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "svc_sql",
+      "LogonType": 3,
+      "IpAddress": "8.8.8.8",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "srv-008"
+    }
+  },
+  {
+    "EventID": 4625,
+    "Channel": "Security",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:20:00+00:00",
+    "Computer": "win-019.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "carol",
+      "LogonType": 2,
+      "IpAddress": "10.0.2.4",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "srv-002"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Application",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:21:00+00:00",
+    "Computer": "win-017.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "bob",
+      "TargetUserName": "svc_sql",
+      "LogonType": 10,
+      "IpAddress": "10.0.3.1",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-009"
+    }
+  },
+  {
+    "EventID": 4698,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:22:00+00:00",
+    "Computer": "srv-003.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "dave",
+      "LogonType": 10,
+      "IpAddress": "10.0.4.4",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-016"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "Security",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:23:00+00:00",
+    "Computer": "win-028.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_backup",
+      "TargetUserName": "bob",
+      "LogonType": 2,
+      "IpAddress": "10.0.4.7",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-028"
+    }
+  },
+  {
+    "EventID": 4726,
+    "Channel": "System",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:24:00+00:00",
+    "Computer": "win-021.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_backup",
+      "TargetUserName": "alice",
+      "LogonType": 3,
+      "IpAddress": "10.0.1.2",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "win-029"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "System",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:25:00+00:00",
+    "Computer": "win-015.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "dave",
+      "TargetUserName": "svc_backup",
+      "LogonType": 2,
+      "IpAddress": "8.8.8.8",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "win-008"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Security",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:26:00+00:00",
+    "Computer": "win-019.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "svc_backup",
+      "LogonType": 10,
+      "IpAddress": "10.0.0.8",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "win-029"
+    }
+  },
+  {
+    "EventID": 4698,
+    "Channel": "Security",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:27:00+00:00",
+    "Computer": "win-014.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "SYSTEM",
+      "TargetUserName": "dave",
+      "LogonType": 2,
+      "IpAddress": "10.0.3.8",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-017"
+    }
+  },
+  {
+    "EventID": 4698,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:28:00+00:00",
+    "Computer": "win-002.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 2,
+      "IpAddress": "10.0.1.8",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-004"
+    }
+  },
+  {
+    "EventID": 4720,
+    "Channel": "Security",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:29:00+00:00",
+    "Computer": "win-004.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "administrator",
+      "TargetUserName": "alice",
+      "LogonType": 2,
+      "IpAddress": "10.0.2.7",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "win-024"
+    }
+  },
+  {
+    "EventID": 4625,
+    "Channel": "Security",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:30:00+00:00",
+    "Computer": "win-025.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "dave",
+      "TargetUserName": "svc_sql",
+      "LogonType": 10,
+      "IpAddress": "45.77.1.1",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "win-021"
+    }
+  },
+  {
+    "EventID": 4698,
+    "Channel": "Application",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:31:00+00:00",
+    "Computer": "win-012.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "dave",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 3,
+      "IpAddress": "10.0.3.9",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "win-003"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "Application",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:32:00+00:00",
+    "Computer": "win-022.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "administrator",
+      "TargetUserName": "svc_sql",
+      "LogonType": 10,
+      "IpAddress": "10.0.1.2",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "win-023"
+    }
+  },
+  {
+    "EventID": 4726,
+    "Channel": "System",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:33:00+00:00",
+    "Computer": "win-016.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "SYSTEM",
+      "TargetUserName": "eve",
+      "LogonType": 2,
+      "IpAddress": "10.0.4.5",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "win-025"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Application",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:34:00+00:00",
+    "Computer": "win-015.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "carol",
+      "TargetUserName": "svc_backup",
+      "LogonType": 3,
+      "IpAddress": "10.0.4.7",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-006"
+    }
+  },
+  {
+    "EventID": 1102,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:35:00+00:00",
+    "Computer": "win-027.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "dave",
+      "TargetUserName": "carol",
+      "LogonType": 3,
+      "IpAddress": "10.0.2.2",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-022"
+    }
+  },
+  {
+    "EventID": 4698,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:36:00+00:00",
+    "Computer": "win-014.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "carol",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 10,
+      "IpAddress": "10.0.1.4",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-020"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "System",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:37:00+00:00",
+    "Computer": "srv-008.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "carol",
+      "TargetUserName": "svc_backup",
+      "LogonType": 2,
+      "IpAddress": "10.0.3.9",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-008"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "System",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:38:00+00:00",
+    "Computer": "win-002.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_backup",
+      "TargetUserName": "svc_sql",
+      "LogonType": 3,
+      "IpAddress": "10.0.2.2",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-018"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "Security",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:39:00+00:00",
+    "Computer": "win-009.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "carol",
+      "TargetUserName": "alice",
+      "LogonType": 10,
+      "IpAddress": "10.0.4.4",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "srv-008"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "Application",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:40:00+00:00",
+    "Computer": "win-015.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "svc_backup",
+      "LogonType": 2,
+      "IpAddress": "10.0.4.9",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-009"
+    }
+  },
+  {
+    "EventID": 4698,
+    "Channel": "Application",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:41:00+00:00",
+    "Computer": "win-012.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "administrator",
+      "LogonType": 3,
+      "IpAddress": "10.0.0.9",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-013"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "Security",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:42:00+00:00",
+    "Computer": "win-001.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "eve",
+      "TargetUserName": "svc_sql",
+      "LogonType": 2,
+      "IpAddress": "185.199.3.3",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-014"
+    }
+  },
+  {
+    "EventID": 4625,
+    "Channel": "Security",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:43:00+00:00",
+    "Computer": "srv-003.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_backup",
+      "TargetUserName": "administrator",
+      "LogonType": 2,
+      "IpAddress": "10.0.3.1",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-003"
+    }
+  },
+  {
+    "EventID": 1102,
+    "Channel": "Application",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:44:00+00:00",
+    "Computer": "win-026.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "SYSTEM",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 10,
+      "IpAddress": "45.77.1.1",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "srv-005"
+    }
+  },
+  {
+    "EventID": 4625,
+    "Channel": "System",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:45:00+00:00",
+    "Computer": "win-003.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "dave",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 10,
+      "IpAddress": "10.0.2.8",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "srv-007"
+    }
+  },
+  {
+    "EventID": 1102,
+    "Channel": "Application",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:46:00+00:00",
+    "Computer": "win-013.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "eve",
+      "TargetUserName": "administrator",
+      "LogonType": 3,
+      "IpAddress": "10.0.2.2",
+      "ProcessName": "C:\\ProgramData\\svchost_evil.exe",
+      "WorkstationName": "srv-001"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "System",
+    "Level": 3,
+    "TimeCreated": "2026-04-20T00:47:00+00:00",
+    "Computer": "win-004.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "SYSTEM",
+      "TargetUserName": "carol",
+      "LogonType": 3,
+      "IpAddress": "10.0.4.6",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-006"
+    }
+  },
+  {
+    "EventID": 4625,
+    "Channel": "Security",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:48:00+00:00",
+    "Computer": "win-026.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_sql",
+      "TargetUserName": "svc_backup",
+      "LogonType": 3,
+      "IpAddress": "10.0.0.2",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "srv-001"
+    }
+  },
+  {
+    "EventID": 4688,
+    "Channel": "System",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:49:00+00:00",
+    "Computer": "win-017.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "svc_backup",
+      "TargetUserName": "carol",
+      "LogonType": 10,
+      "IpAddress": "104.21.2.2",
+      "ProcessName": "C:\\Users\\Public\\mimikatz.exe",
+      "WorkstationName": "win-006"
+    }
+  },
+  {
+    "EventID": 4625,
+    "Channel": "Application",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:50:00+00:00",
+    "Computer": "win-024.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "bob",
+      "TargetUserName": "SYSTEM",
+      "LogonType": 10,
+      "IpAddress": "10.0.2.7",
+      "ProcessName": "C:\\Temp\\cobalt.ps1",
+      "WorkstationName": "win-011"
+    }
+  },
+  {
+    "EventID": 1102,
+    "Channel": "Application",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:51:00+00:00",
+    "Computer": "win-003.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "carol",
+      "TargetUserName": "svc_backup",
+      "LogonType": 10,
+      "IpAddress": "10.0.4.7",
+      "ProcessName": "C:\\Windows\\Temp\\rundll32_payload.dll",
+      "WorkstationName": "win-011"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "Security",
+    "Level": 1,
+    "TimeCreated": "2026-04-20T00:52:00+00:00",
+    "Computer": "win-027.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "eve",
+      "TargetUserName": "eve",
+      "LogonType": 10,
+      "IpAddress": "1.1.1.1",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-019"
+    }
+  },
+  {
+    "EventID": 4672,
+    "Channel": "Security",
+    "Level": 2,
+    "TimeCreated": "2026-04-20T00:53:00+00:00",
+    "Computer": "win-013.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "alice",
+      "TargetUserName": "eve",
+      "LogonType": 2,
+      "IpAddress": "10.0.3.3",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "srv-003"
+    }
+  },
+  {
+    "EventID": 4624,
+    "Channel": "Application",
+    "Level": 4,
+    "TimeCreated": "2026-04-20T00:54:00+00:00",
+    "Computer": "win-016.corp.local",
+    "Provider": "Microsoft-Windows-Security-Auditing",
+    "EventData": {
+      "SubjectUserName": "dave",
+      "TargetUserName": "administrator",
+      "LogonType": 3,
+      "IpAddress": "10.0.2.9",
+      "ProcessName": "C:\\Users\\alice\\Downloads\\invoice.js",
+      "WorkstationName": "win-006"
+    }
+  },
+  {
+    "EventID": null,
+    "Channel": "Security"
+  }
+]

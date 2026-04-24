@@ -1,0 +1,25 @@
+# 开发环境覆盖：docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# 【部署Agent·部署与运维】
+name: soar-agent
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    environment:
+      APP_ENV: development
+      LOG_LEVEL: DEBUG
+      LOG_FORMAT: text
+    volumes:
+      - ./app:/app/app
+      - ./core:/app/core
+      - ./connectors:/app/connectors
+      - ./executors:/app/executors
+      - ./scripts:/app/scripts
+    command: ["api", "--reload"]
+
+  db:
+    ports:
+      - "5432:5432"
