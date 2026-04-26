@@ -1,8 +1,9 @@
 """Pydantic schemas for the ingest API."""
+
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -21,12 +22,12 @@ class ConnectorStatusResponse(BaseModel):
     state: str
     received_total: int
     failed_total: int
-    last_received_at: Optional[datetime] = None
-    last_error: Optional[str] = None
+    last_received_at: datetime | None = None
+    last_error: str | None = None
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
 class IngestErrorResponse(BaseModel):
     status: str = "error"
     reason: str
-    detail: Optional[str] = None
+    detail: str | None = None

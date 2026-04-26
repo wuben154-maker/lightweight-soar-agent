@@ -11,20 +11,19 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.denoise.engine import DenoiseEngine
-from core.models import DenoiseResult, NormalizedAlert
 from app.denoise.rule_loader import RuleLoader
-
+from core.models import DenoiseResult, NormalizedAlert
 
 router = APIRouter(prefix="/api/v1/denoise", tags=["denoise"])
 
 
-_engine_singleton: Optional[DenoiseEngine] = None
+_engine_singleton: DenoiseEngine | None = None
 
 
 def configure_engine(engine: DenoiseEngine) -> None:

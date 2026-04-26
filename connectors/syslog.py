@@ -4,12 +4,13 @@ Supports RFC 3164 (BSD), RFC 5424 (structured), and CEF-formatted
 messages. Parsing is permissive: if a line does not match any known
 format it is still forwarded as raw text with ``format: "unknown"``.
 """
+
 from __future__ import annotations
 
 import asyncio
 import re
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 from connectors.base import BaseConnector, ConnectorState
 
@@ -101,7 +102,7 @@ def _parse_cef_extension(ext: str) -> dict[str, str]:
 
 
 class _UDPProtocol(asyncio.DatagramProtocol):
-    def __init__(self, connector: "SyslogConnector") -> None:
+    def __init__(self, connector: SyslogConnector) -> None:
         self._connector = connector
 
     def datagram_received(self, data: bytes, addr: tuple[Any, ...]) -> None:
@@ -124,7 +125,7 @@ class SyslogConnector(BaseConnector):
         tcp_port: int = 514,
         enable_udp: bool = True,
         enable_tcp: bool = True,
-        name: Optional[str] = None,
+        name: str | None = None,
     ) -> None:
         super().__init__(handler, name=name)
         self._host = host
@@ -132,8 +133,8 @@ class SyslogConnector(BaseConnector):
         self._tcp_port = tcp_port
         self._enable_udp = enable_udp
         self._enable_tcp = enable_tcp
-        self._udp_transport: Optional[asyncio.DatagramTransport] = None
-        self._tcp_server: Optional[asyncio.base_events.Server] = None
+        self._udp_transport: asyncio.DatagramTransport | None = None
+        self._tcp_server: asyncio.base_events.Server | None = None
 
     async def start(self) -> None:
         self.status.state = ConnectorState.STARTING
@@ -163,14 +164,14 @@ class SyslogConnector(BaseConnector):
         if self._udp_transport is not None:
             try:
                 self._udp_transport.close()
-            except Exception:  # noqa: BLE001
+            except (ImportError, OSError):
                 pass
             self._udp_transport = None
         if self._tcp_server is not None:
             try:
                 self._tcp_server.close()
                 await self._tcp_server.wait_closed()
-            except Exception:  # noqa: BLE001
+            except (ImportError, OSError):
                 pass
             self._tcp_server = None
         self.status.state = ConnectorState.STOPPED
@@ -195,7 +196,7 @@ class SyslogConnector(BaseConnector):
             try:
                 writer.close()
                 await writer.wait_closed()
-            except Exception:  # noqa: BLE001
+            except (ImportError, OSError):
                 pass
 
     async def _dispatch(self, text: str, *, peer: Any, transport: str) -> None:

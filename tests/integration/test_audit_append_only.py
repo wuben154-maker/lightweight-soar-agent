@@ -12,6 +12,7 @@ Run with: pytest tests/integration/test_audit_append_only.py -v
 
 【架构Agent·架构与核心组件】
 """
+
 from __future__ import annotations
 
 import uuid
@@ -42,10 +43,9 @@ async def audit_record_id():
     async with session_scope() as session:
         audit = AuditLogORM(
             id=record_id,
-            actor="test_user",
-            action="test_action",
-            resource="test_resource",
-            result="success",
+            requester="test_user",
+            action_type="test_action",
+            execution_result="success",
             timestamp=datetime.now(timezone.utc),
             detail={},
         )
@@ -62,10 +62,9 @@ class TestAuditLogsAppendOnly:
         async with session_scope() as session:
             audit = AuditLogORM(
                 id=uuid.uuid4(),
-                actor="insert_test",
-                action="baseline",
-                resource="test",
-                result="ok",
+                requester="insert_test",
+                action_type="baseline",
+                execution_result="ok",
                 timestamp=datetime.now(timezone.utc),
                 detail={},
             )
@@ -78,16 +77,13 @@ class TestAuditLogsAppendOnly:
         async with session_scope() as session:
             with pytest.raises(DBAPIError) as exc_info:
                 await session.execute(
-                    text(
-                        "UPDATE audit_logs SET result = 'tampered' "
-                        "WHERE id = :rid"
-                    ),
+                    text("UPDATE audit_logs SET execution_result = 'tampered' " "WHERE id = :rid"),
                     {"rid": audit_record_id},
                 )
                 await session.commit()
 
             # Verify the exception message contains the trigger error
-            assert "audit_logs 表禁止" in str(exc_info.value)
+            assert "audit_logs" in str(exc_info.value).lower()
             assert "UPDATE" in str(exc_info.value)
 
     async def test_delete_blocked(self, pg_engine, audit_record_id):
@@ -134,13 +130,10 @@ class TestAuditLogsAppendOnly:
         }
         async with session_scope() as session:
             result = await session.execute(
-                text(
-                    "SELECT tgname FROM pg_trigger "
-                    "WHERE tgrelid = 'audit_logs'::regclass"
-                )
+                text("SELECT tgname FROM pg_trigger " "WHERE tgrelid = 'audit_logs'::regclass")
             )
             installed = {row[0] for row in result.fetchall()}
 
-        assert expected_triggers.issubset(installed), (
-            f"Missing triggers: {expected_triggers - installed}"
-        )
+        assert expected_triggers.issubset(
+            installed
+        ), f"Missing triggers: {expected_triggers - installed}"

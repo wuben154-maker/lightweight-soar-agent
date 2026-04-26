@@ -10,6 +10,7 @@
 - alerts_processed_total           {status}
 - http_request_duration_seconds    {method, endpoint, status_code}
 """
+
 from __future__ import annotations
 
 import time

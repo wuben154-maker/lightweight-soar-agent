@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -19,11 +19,10 @@ from app.incident.attack_patterns import ATTACK_PATTERNS
 from app.incident.schemas import SecurityIncident
 from app.incident.service import IncidentService
 
-
 router = APIRouter(prefix="/api/v1/incidents", tags=["incidents"])
 
 
-_service_singleton: Optional[IncidentService] = None
+_service_singleton: IncidentService | None = None
 
 
 def configure_service(service: IncidentService) -> None:
@@ -41,8 +40,8 @@ def get_service() -> IncidentService:
 
 @router.get("", response_model=list[SecurityIncident])
 def list_incidents(
-    severity: Optional[str] = None,
-    since: Optional[datetime] = None,
+    severity: str | None = None,
+    since: datetime | None = None,
     limit: int = Query(default=50, ge=1, le=500),
     service: IncidentService = Depends(get_service),
 ) -> list[SecurityIncident]:

@@ -86,9 +86,7 @@ def mask_mapping(data: dict[str, Any]) -> dict[str, Any]:
         if isinstance(v, dict):
             result[k] = mask_mapping(v)
         elif isinstance(v, list):
-            result[k] = [
-                mask_mapping(item) if isinstance(item, dict) else item for item in v
-            ]
+            result[k] = [mask_mapping(item) if isinstance(item, dict) else item for item in v]
         else:
             result[k] = mask_value(k, v)
     return result
@@ -128,9 +126,7 @@ class JSONFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {
-            "timestamp": datetime.fromtimestamp(
-                record.created, tz=timezone.utc
-            ).isoformat(),
+            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
@@ -180,9 +176,7 @@ def setup_logging() -> None:
     if settings.log_json:
         handler.setFormatter(JSONFormatter())
     else:
-        handler.setFormatter(
-            PlainFormatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
-        )
+        handler.setFormatter(PlainFormatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
 
     root = logging.getLogger()
     root.handlers.clear()

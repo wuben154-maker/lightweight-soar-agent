@@ -1,0 +1,133 @@
+# =============================================================================
+# SOAR Agent V1 Prometheus 告警规则
+# 【部署Agent·部署与运维】
+# =============================================================================
+
+groups:
+  # ---------------------------------------------------------------------------
+  # 服务可用性告警
+  # ---------------------------------------------------------------------------
+  - name: soar_availability
+    interval: 30s
+    rules:
+      - alert: SoarAppDown
+        expr: up{job="soar-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: soar-app
+        annotations:
+          summary: "SOAR 应用服务不可用"
+          description: "SOAR App 服务已宕机超过 1 分钟"
+
+      - alert: SoarSchedulerDown
+        expr: up{job="soar-scheduler"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          service: soar-scheduler
+        annotations:
+          summary: "SOAR 调度器服务不可用"
+          description: "SOAR Scheduler 已断开连接超过 2 分钟"
+
+  # ---------------------------------------------------------------------------
+  # HTTP 延迟告警（P95 > 5s）
+  # ---------------------------------------------------------------------------
+  - name: soar_latency
+    interval: 60s
+    rules:
+      - alert: SoarApiHighLatency
+        expr: histogram_quantile(0.95, sum by (le, endpoint) (rate(http_request_duration_seconds_bucket[5m]))) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR API 高延迟告警"
+          description: "端点 {{ $labels.endpoint }} P95 延迟超过 5 秒（当前: {{ $value | humanizeDuration }}）"
+
+      - alert: SoarApiCriticalLatency
+        expr: histogram_quantile(0.95, sum by (le, endpoint) (rate(http_request_duration_seconds_bucket[5m]))) > 10
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR API 严重高延迟"
+          description: "端点 {{ $labels.endpoint }} P95 延迟超过 10 秒（当前: {{ $value | humanizeDuration }}）"
+
+  # ---------------------------------------------------------------------------
+  # 数据库连接池告警
+  # ---------------------------------------------------------------------------
+  - name: soar_database
+    interval: 30s
+    rules:
+      - alert: SoarDbPoolExhausted
+        expr: db_pool_active_connections >= 18
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 数据库连接池接近耗尽"
+          description: "活跃连接数 {{ $value }} >= 18，连接池即将耗尽"
+
+      - alert: SoarDbPoolWaitQueue
+        expr: db_pool_waiting_queue > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR 数据库等待队列过长"
+          description: "等待队列长度 {{ $value }} > 5，可能存在连接泄漏"
+
+  # ---------------------------------------------------------------------------
+  # 告警处理吞吐量告警
+  # ---------------------------------------------------------------------------
+  - name: soar_throughput
+    interval: 60s
+    rules:
+      - alert: SoarAlertThroughputLow
+        expr: sum(rate(alerts_processed_total[5m])) < 0.1
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "SOAR 告警处理吞吐量过低"
+          description: "告警处理速率 {{ $value | printf \"%.2f\" }} 条/秒，可能数据源中断"
+
+      - alert: SoarHighErrorRate
+        expr: sum(rate(alerts_processed_total{status="error"}[5m])) / sum(rate(alerts_processed_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 告警处理错误率过高"
+          description: "错误率 {{ $value | humanizePercentage }} > 5%"
+
+  # ---------------------------------------------------------------------------
+  # 降噪引擎告警
+  # ---------------------------------------------------------------------------
+  - name: soar_denoise
+    interval: 60s
+    rules:
+      - alert: SoarDenoiseSlowProcessing
+        expr: histogram_quantile(0.95, sum by (le, rule_type) (rate(noise_reduction_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 降噪处理耗时过长"
+          description: "规则类型 {{ $labels.rule_type }} P95 处理时间超过 1 秒（当前: {{ $value | humanizeDuration }}）"
+
+  # ---------------------------------------------------------------------------
+  # 处置动作告警
+  # ---------------------------------------------------------------------------
+  - name: soar_remediation
+    interval: 60s
+    rules:
+      - alert: SoarRemediationHighFailureRate
+        expr: sum by (action_type) (rate(remediation_success_rate{result="failure"}[15m])) / sum by (action_type) (rate(remediation_success_rate[15m])) > 0.1
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR 处置动作失败率过高"
+          description: "处置类型 {{ $labels.action_type }} 失败率 {{ $value | humanizePercentage }} > 10%"

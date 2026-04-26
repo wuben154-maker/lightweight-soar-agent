@@ -17,7 +17,6 @@ from datetime import datetime, timedelta
 
 from app.audit.schemas import AuditActionType
 from app.audit.service import AuditService
-from executors.base import Action, ActionType
 from core.models import (
     ApprovalStatusEnum,
     ApprovalTaskResponse,
@@ -25,6 +24,7 @@ from core.models import (
     BatchApprovalResult,
     SeverityEnum,
 )
+from executors.base import Action, ActionType
 
 APPROVAL_TIMEOUT_HOURS = 24
 AUTO_APPROVE_THRESHOLD = 3
@@ -218,7 +218,11 @@ class ApprovalService:
         now = datetime.utcnow()
         expired: list[str] = []
         for task in self._tasks.values():
-            if task.status == ApprovalStatusEnum.PENDING and task.timeout_at and now > task.timeout_at:
+            if (
+                task.status == ApprovalStatusEnum.PENDING
+                and task.timeout_at
+                and now > task.timeout_at
+            ):
                 task.status = ApprovalStatusEnum.EXPIRED
                 task.decided_at = now
                 expired.append(task.approval_id)

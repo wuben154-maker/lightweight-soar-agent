@@ -8,15 +8,14 @@ component is pending. This keeps the file green as modules land.
 
 【测试Agent·测试与质量】
 """
+
 from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-
 
 pytestmark = pytest.mark.integration
 
@@ -45,7 +44,10 @@ class TestIngestNormalizePipeline:
             alert = await norm.handle(record)
             captured.append(alert)
 
-        ingest = IngestService(normalize_handler=handler)
+        async def mock_store(record):
+            pass
+
+        ingest = IngestService(normalize_handler=handler, store=mock_store)
         sample = _load("mde_samples.json")[0]
 
         async def run():
@@ -71,7 +73,10 @@ class TestIngestNormalizePipeline:
         async def handler(record):
             captured.append(await norm.handle(record))
 
-        ingest = IngestService(normalize_handler=handler)
+        async def mock_store(record):
+            pass
+
+        ingest = IngestService(normalize_handler=handler, store=mock_store)
         sample = next(s for s in _load("fortigate_samples.json") if s.get("srcip"))
 
         async def run():
@@ -92,8 +97,9 @@ class TestFullPipeline:
         from app.incident.correlation_engine import CorrelationEngine  # type: ignore
         from app.response.service import ResponseService  # type: ignore
 
-        chain = next(c for c in _load("attack_chain_samples.json")
-                     if c["pattern_id"] == "phishing_to_c2")
+        chain = next(
+            c for c in _load("attack_chain_samples.json") if c["pattern_id"] == "phishing_to_c2"
+        )
         eng = DenoiseEngine()
         corr = CorrelationEngine()
         svc = ResponseService()
@@ -109,6 +115,7 @@ class TestFullPipeline:
 
     def test_audit_trail_written_for_every_stage(self):
         from app.audit.service import AuditService  # type: ignore
+
         audit = AuditService()
         # After processing an alert, audit should carry ingest/decide/exec rows
         # Exact wiring is implementation-dependent; this asserts presence only.

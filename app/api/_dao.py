@@ -3,6 +3,7 @@
 UI Agent 只做数据读取与聚合，所有写入/业务逻辑由业务 service 负责。
 本模块以 AsyncSession 为输入，将 ORM 查询结果映射为前端可直接渲染的 dict。
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -76,13 +77,11 @@ async def query_alerts(
         stmt = stmt.where(NormalizedAlertORM.source == source)
     if start_ts:
         stmt = stmt.where(
-            NormalizedAlertORM.timestamp
-            >= datetime.fromtimestamp(start_ts, tz=timezone.utc)
+            NormalizedAlertORM.timestamp >= datetime.fromtimestamp(start_ts, tz=timezone.utc)
         )
     if end_ts:
         stmt = stmt.where(
-            NormalizedAlertORM.timestamp
-            <= datetime.fromtimestamp(end_ts, tz=timezone.utc)
+            NormalizedAlertORM.timestamp <= datetime.fromtimestamp(end_ts, tz=timezone.utc)
         )
     if q:
         like = f"%{q}%"
@@ -125,9 +124,17 @@ async def get_alert_detail(session: AsyncSession, alert_id: str) -> dict | None:
         "reason": "基于严重级规则生成（具体建议由处置引擎提供）",
         "needs_approval": orm.severity in ("critical", "high"),
     }
-    row["rule_hits"] = [
-        {"rule": orm.rule_name or "-", "name": orm.rule_name or "-", "confidence": row["confidence"]}
-    ] if orm.rule_name else []
+    row["rule_hits"] = (
+        [
+            {
+                "rule": orm.rule_name or "-",
+                "name": orm.rule_name or "-",
+                "confidence": row["confidence"],
+            }
+        ]
+        if orm.rule_name
+        else []
+    )
     row["history"] = [
         {
             "ts": _iso_to_ts(orm.created_at) or 0,
@@ -149,9 +156,9 @@ async def dashboard_summary(session: AsyncSession) -> dict[str, Any]:
 
     total_24h = (
         await session.execute(
-            select(func.count()).select_from(NormalizedAlertORM).where(
-                NormalizedAlertORM.timestamp >= since
-            )
+            select(func.count())
+            .select_from(NormalizedAlertORM)
+            .where(NormalizedAlertORM.timestamp >= since)
         )
     ).scalar_one()
 
@@ -217,9 +224,7 @@ async def trend(session: AsyncSession, hours: int = 24) -> list[dict]:
     now = _utcnow()
     buckets = [0] * hours
     start = now - timedelta(hours=hours)
-    stmt = select(NormalizedAlertORM.timestamp).where(
-        NormalizedAlertORM.timestamp >= start
-    )
+    stmt = select(NormalizedAlertORM.timestamp).where(NormalizedAlertORM.timestamp >= start)
     rows = (await session.execute(stmt)).scalars().all()
     for ts in rows:
         if ts.tzinfo is None:
@@ -240,8 +245,14 @@ async def trend(session: AsyncSession, hours: int = 24) -> list[dict]:
 # 事件
 # --------------------------------------------------------------------- #
 def _incident_row(i: SecurityIncidentORM) -> dict[str, Any]:
-    alert_ids = i.alert_ids if isinstance(i.alert_ids, list) else (i.alert_ids or {}).get("items", [])
-    chain = i.attack_chain if isinstance(i.attack_chain, list) else (i.attack_chain or {}).get("stages", [])
+    alert_ids = (
+        i.alert_ids if isinstance(i.alert_ids, list) else (i.alert_ids or {}).get("items", [])
+    )
+    chain = (
+        i.attack_chain
+        if isinstance(i.attack_chain, list)
+        else (i.attack_chain or {}).get("stages", [])
+    )
     return {
         "id": str(i.id),
         "title": i.title,
@@ -270,7 +281,11 @@ async def list_incidents(
     if severity:
         stmt = stmt.where(SecurityIncidentORM.severity == severity)
     total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    stmt = stmt.order_by(SecurityIncidentORM.updated_at.desc()).offset((page - 1) * page_size).limit(page_size)
+    stmt = (
+        stmt.order_by(SecurityIncidentORM.updated_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
     rows = (await session.execute(stmt)).scalars().all()
     return [_incident_row(r) for r in rows], int(total)
 
@@ -355,7 +370,9 @@ async def query_audit(
     if result:
         stmt = stmt.where(AuditLogORM.execution_result == result)
     if start_ts:
-        stmt = stmt.where(AuditLogORM.timestamp >= datetime.fromtimestamp(start_ts, tz=timezone.utc))
+        stmt = stmt.where(
+            AuditLogORM.timestamp >= datetime.fromtimestamp(start_ts, tz=timezone.utc)
+        )
     if end_ts:
         stmt = stmt.where(AuditLogORM.timestamp <= datetime.fromtimestamp(end_ts, tz=timezone.utc))
     if q:
@@ -363,7 +380,9 @@ async def query_audit(
         stmt = stmt.where(AuditLogORM.requester.ilike(like) | AuditLogORM.action_type.ilike(like))
 
     total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    stmt = stmt.order_by(AuditLogORM.timestamp.desc()).offset((page - 1) * page_size).limit(page_size)
+    stmt = (
+        stmt.order_by(AuditLogORM.timestamp.desc()).offset((page - 1) * page_size).limit(page_size)
+    )
     rows = (await session.execute(stmt)).scalars().all()
     return [_audit_row(r) for r in rows], int(total)
 

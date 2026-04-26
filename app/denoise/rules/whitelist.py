@@ -9,10 +9,11 @@
 from __future__ import annotations
 
 import ipaddress
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
-from core.models import NormalizedAlert
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
+from core.models import NormalizedAlert
 
 
 def _ip_in_any(ip: str, networks: Iterable[str]) -> bool:

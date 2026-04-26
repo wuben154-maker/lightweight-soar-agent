@@ -7,7 +7,7 @@
 """
 
 from app.incident.correlation_engine import CorrelationEngine
-from app.incident.schemas import SecurityIncident, AttackChainMatch
+from app.incident.schemas import AttackChainMatch, SecurityIncident
 from app.incident.service import IncidentService
 
 __all__ = [

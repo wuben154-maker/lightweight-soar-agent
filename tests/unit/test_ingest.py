@@ -1,8 +1,8 @@
 """Unit tests for the ingestion layer (采集Agent)."""
+
 from __future__ import annotations
 
 import asyncio
-import json
 from typing import Any
 
 import pytest
@@ -16,7 +16,7 @@ from app.ingest.service import (
     PayloadTooLargeError,
     set_ingest_service,
 )
-from connectors.syslog import parse_syslog_line
+from connectors.syslog import parse_syslog_line, SyslogConnector
 from connectors.webhook import WebhookConnector
 
 
@@ -28,49 +28,65 @@ def _make_app(service: IngestService) -> FastAPI:
 
 
 def test_webhook_accepts_json_payload() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
 
     resp = client.post(
-        "/api/v1/ingest/webhook/test",
+        "/ingest/webhook/test",
         json={"alertId": "abc", "severity": "High"},
     )
     assert resp.status_code == 202
     body = resp.json()
     assert body["status"] == "accepted"
     assert "alert_id" in body
-    assert len(service.records) == 1
-    assert service.records[0]["raw_payload"] == {"alertId": "abc", "severity": "High"}
+    assert len(stored) == 1
+    assert stored[0]["raw_payload"] == {"alertId": "abc", "severity": "High"}
 
 
 def test_webhook_tolerates_malformed_json() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
 
     resp = client.post(
-        "/api/v1/ingest/webhook/test",
+        "/ingest/webhook/test",
         data="not json{{",
         headers={"content-type": "application/json"},
     )
     assert resp.status_code == 202
-    assert len(service.records) == 1
-    assert "_raw_text" in service.records[0]["raw_payload"]
+    assert len(stored) == 1
+    assert "_raw_text" in stored[0]["raw_payload"]
 
 
 def test_webhook_rejects_oversized_body() -> None:
-    service = IngestService()
+    async def mock_store(record: dict[str, Any]) -> None:
+        pass
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
 
     big = {"blob": "x" * (MAX_PAYLOAD_BYTES + 1024)}
-    resp = client.post("/api/v1/ingest/webhook/test", json=big)
+    resp = client.post("/ingest/webhook/test", json=big)
     assert resp.status_code == 413
 
 
 def test_ingest_service_size_check_raises() -> None:
-    service = IngestService()
+    async def mock_store(record: dict[str, Any]) -> None:
+        pass
+
+    service = IngestService(store=mock_store)
     with pytest.raises(PayloadTooLargeError):
         asyncio.run(
             service.accept(
@@ -81,12 +97,15 @@ def test_ingest_service_size_check_raises() -> None:
 
 
 def test_ingest_service_trace_id_propagates() -> None:
-    service = IngestService()
-    result = asyncio.run(
-        service.accept(source="t", raw={"k": 1}, trace_id="trace-xyz")
-    )
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
+    result = asyncio.run(service.accept(source="t", raw={"k": 1}, trace_id="trace-xyz"))
     assert result["trace_id"] == "trace-xyz"
-    assert service.records[0]["trace_id"] == "trace-xyz"
+    assert stored[0]["trace_id"] == "trace-xyz"
 
 
 def test_ingest_service_dispatches_to_normalizer() -> None:
@@ -95,7 +114,10 @@ def test_ingest_service_dispatches_to_normalizer() -> None:
     async def fake_norm(record: dict[str, Any]) -> None:
         captured.append(record)
 
-    service = IngestService(normalize_handler=fake_norm)
+    async def mock_store(record: dict[str, Any]) -> None:
+        pass
+
+    service = IngestService(normalize_handler=fake_norm, store=mock_store)
 
     async def run() -> None:
         await service.accept(source="t", raw={"x": 1})
@@ -132,8 +154,7 @@ def test_webhook_connector_does_not_crash_on_handler_error() -> None:
 
 def test_syslog_parse_rfc5424() -> None:
     line = (
-        "<165>1 2026-04-24T10:15:00Z host.local myapp 1234 ID47 - "
-        "an application event log entry"
+        "<165>1 2026-04-24T10:15:00Z host.local myapp 1234 ID47 - " "an application event log entry"
     )
     out = parse_syslog_line(line)
     assert out["format"] == "rfc5424"
@@ -167,19 +188,27 @@ def test_syslog_parse_unknown_line_does_not_crash() -> None:
 
 
 def test_webhook_empty_body_accepted() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
-    resp = client.post("/api/v1/ingest/webhook/test", content=b"")
+    resp = client.post("/ingest/webhook/test", content=b"")
     assert resp.status_code == 202
-    assert service.records[0]["raw_payload"] == {}
+    assert stored[0]["raw_payload"] == {}
 
 
 def test_health_endpoint() -> None:
-    service = IngestService()
+    async def mock_store(record: dict[str, Any]) -> None:
+        pass
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
-    resp = client.get("/api/v1/ingest/health")
+    resp = client.get("/ingest/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok"}
 
@@ -190,25 +219,33 @@ def test_health_endpoint() -> None:
 
 
 def test_webhook_custom_trace_id_is_respected() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
     resp = client.post(
-        "/api/v1/ingest/webhook/mde",
+        "/ingest/webhook/mde",
         json={"x": 1},
         headers={"x-trace-id": "trace-123"},
     )
     assert resp.status_code == 202
-    assert service.records[-1]["trace_id"] == "trace-123"
+    assert stored[-1]["trace_id"] == "trace-123"
 
 
 def test_webhook_content_length_preflight_rejects() -> None:
-    service = IngestService()
+    async def mock_store(record: dict[str, Any]) -> None:
+        pass
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
     huge = "a" * (MAX_PAYLOAD_BYTES + 5)
     resp = client.post(
-        "/api/v1/ingest/webhook/x",
+        "/ingest/webhook/x",
         data=huge,
         headers={"content-type": "text/plain"},
     )
@@ -216,42 +253,62 @@ def test_webhook_content_length_preflight_rejects() -> None:
 
 
 def test_webhook_non_utf8_body_tolerated() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
     resp = client.post(
-        "/api/v1/ingest/webhook/x",
+        "/ingest/webhook/x",
         data=b"\xff\xfe\xfd",
         headers={"content-type": "application/octet-stream"},
     )
     assert resp.status_code == 202
-    assert "_raw_text" in service.records[-1]["raw_payload"]
+    assert "_raw_text" in stored[-1]["raw_payload"]
 
 
 def test_webhook_arbitrary_nested_json_preserved() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
     raw = {"a": [1, 2, {"b": "c"}], "d": None}
-    resp = client.post("/api/v1/ingest/webhook/x", json=raw)
+    resp = client.post("/ingest/webhook/x", json=raw)
     assert resp.status_code == 202
-    assert service.records[-1]["raw_payload"] == raw
+    assert stored[-1]["raw_payload"] == raw
 
 
 def test_webhook_source_path_param_stored_as_source() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
-    client.post("/api/v1/ingest/webhook/vendor-xyz", json={})
-    assert service.records[-1]["source"] == "vendor-xyz"
+    client.post("/ingest/webhook/vendor-xyz", json={})
+    assert stored[-1]["source"] == "vendor-xyz"
 
 
 def test_connectors_endpoint_reports_webhook_after_traffic() -> None:
-    service = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    service = IngestService(store=mock_store)
     app = _make_app(service)
     client = TestClient(app)
-    client.post("/api/v1/ingest/webhook/x", json={"k": 1})
-    resp = client.get("/api/v1/ingest/connectors")
+    client.post("/ingest/webhook/x", json={"k": 1})
+    resp = client.get("/ingest/connectors")
     assert resp.status_code == 200
     data = resp.json()
     names = {c["name"] for c in data}
@@ -261,17 +318,26 @@ def test_connectors_endpoint_reports_webhook_after_traffic() -> None:
 
 
 def test_ingest_service_records_contain_all_required_fields() -> None:
-    svc = IngestService()
+    stored: list[dict[str, Any]] = []
+
+    async def mock_store(record: dict[str, Any]) -> None:
+        stored.append(record)
+
+    svc = IngestService(store=mock_store)
     asyncio.run(svc.accept(source="s", raw={"a": 1}))
-    r = svc.records[0]
+    r = stored[0]
     for key in ("alert_id", "source", "received_at", "raw_payload", "meta", "status"):
         assert key in r
 
 
 def test_ingest_service_received_at_is_utc() -> None:
-    svc = IngestService()
+    async def mock_store(record: dict[str, Any]) -> None:
+        pass
+
+    svc = IngestService(store=mock_store)
     r = asyncio.run(svc.accept(source="s", raw={}))
     from datetime import timezone as _tz
+
     assert r["received_at"].tzinfo is _tz.utc
 
 
@@ -284,7 +350,6 @@ def test_ingest_service_custom_store_callback_invoked() -> None:
     svc = IngestService(store=store)
     asyncio.run(svc.accept(source="s", raw={"a": 1}))
     assert len(stored) == 1
-    assert svc.records == []
 
 
 def test_ingest_service_store_failure_does_not_lose_alert() -> None:
@@ -300,7 +365,10 @@ def test_ingest_service_normalize_exception_does_not_propagate() -> None:
     async def bad_norm(record):
         raise RuntimeError("norm broken")
 
-    svc = IngestService(normalize_handler=bad_norm)
+    async def mock_store(record: dict[str, Any]) -> None:
+        pass
+
+    svc = IngestService(normalize_handler=bad_norm, store=mock_store)
 
     async def run():
         r = await svc.accept(source="s", raw={"a": 1})
@@ -357,6 +425,7 @@ def test_webhook_connector_start_stop_transitions_state() -> None:
 def test_webhook_connector_status_to_dict_serializable() -> None:
     async def h(env):
         pass
+
     wc = WebhookConnector(h)
     asyncio.run(wc.receive(source="x", raw={"a": 1}))
     d = wc.status.to_dict()
@@ -422,3 +491,71 @@ def test_store_to_db_field_mapping() -> None:
         mock_session.flush.assert_called_once()
 
     asyncio.run(run())
+
+
+# ---------- syslog_server 覆盖 ----------
+from app.ingest.syslog_server import start_syslog_server, stop_syslog_server, get_syslog_connector
+
+
+def test_parse_syslog_line_rfc5424():
+    line = "<34>1 2026-04-25T10:00:00Z hostname app proc msgid the message"
+    result = parse_syslog_line(line)
+    assert result["format"] == "rfc5424"
+    assert result["hostname"] == "hostname"
+    assert result["message"] == "the message"
+
+
+def test_parse_syslog_line_rfc3164():
+    line = "<133>Apr 25 10:00:00 hostname tag[123]: the message"
+    result = parse_syslog_line(line)
+    assert result["format"] == "rfc3164"
+    assert result["hostname"] == "hostname"
+    assert result["tag"] == "tag"
+    assert result["message"] == "the message"
+
+
+def test_parse_syslog_line_cef():
+    line = "CEF:0|Vendor|Product|1|SIG|name|9|src=1.2.3.4"
+    result = parse_syslog_line(line)
+    assert result["format"] == "cef"
+    assert result["vendor"] == "Vendor"
+    assert result["signature_id"] == "SIG"
+
+
+def test_parse_syslog_line_unknown():
+    result = parse_syslog_line("random garbage line")
+    assert result["format"] == "unknown"
+    assert result["message"] == "random garbage line"
+
+
+def test_parse_syslog_line_empty():
+    result = parse_syslog_line("")
+    assert result["format"] == "empty"
+    assert result["message"] == ""
+
+
+@pytest.mark.asyncio
+async def test_start_syslog_server_idempotent():
+    """Calling start twice returns the same connector."""
+    svc = IngestService(store=lambda r: None)
+    c1 = await start_syslog_server(service=svc)
+    c2 = await start_syslog_server(service=svc)
+    assert c1 is c2
+    await stop_syslog_server()
+    await stop_syslog_server()  # second stop is no-op
+
+
+@pytest.mark.asyncio
+async def test_stop_syslog_server_when_not_started():
+    """stop before start is a no-op."""
+    await stop_syslog_server()  # should not raise
+    assert get_syslog_connector() is None
+
+
+@pytest.mark.asyncio
+async def test_start_syslog_server_returns_connector():
+    svc = IngestService(store=lambda r: None)
+    c = await start_syslog_server(service=svc)
+    assert c is not None
+    assert get_syslog_connector() is c
+    await stop_syslog_server()

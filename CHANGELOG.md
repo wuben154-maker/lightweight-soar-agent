@@ -5,6 +5,120 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-04-25
+
+> **SOAR Agent V1 正式发布版**
+
+### Added
+
+#### 核心功能
+
+- **告警采集与归一化**
+  - Webhook 采集接口（`/api/v1/ingest/webhook`）
+  - Syslog 服务器（UDP/TCP，支持 RFC 5424）
+  - Windows Event Log 解析器
+  - 字段映射与标准化引擎
+  - 多厂商适配器（FortiGate、MDE）
+
+- **降噪与事件关联**
+  - 白名单规则（IP、主机名、用户名）
+  - 去重规则（基于原始告警ID）
+  - 聚合规则（时间窗口内合并）
+  - 告警压制规则
+  - 严重度重算规则
+  - 降噪效果统计与报告
+
+- **安全事件管理**
+  - 事件创建与跟踪
+  - 攻击链关联分析
+  - 事件状态机（open → investigating → resolved → closed）
+  - 事件与告警的关联映射
+
+- **自动化响应处置**
+  - 执行器插件架构
+  - 审批工作流（高风险操作需审批）
+  - 影响范围评估
+  - 自动回滚机制
+  - 试运行模式（Dry-run）
+
+- **审计与合规**
+  - 全链路操作审计日志
+  - 审计日志 append-only 保护（DB 触发器）
+  - RBAC 角色权限控制（admin/analyst）
+  - JWT Token 认证
+
+#### 可观测性
+
+- **Prometheus 指标**
+  - `alerts_processed_total{status}` - 告警处理计数
+  - `alert_ingestion_latency_seconds{source,device_type}` - 告警接入延迟
+  - `noise_reduction_duration_seconds{rule_type}` - 降噪处理耗时
+  - `remediation_success_rate{action_type,executor,result}` - 处置结果
+  - `db_pool_active_connections` / `db_pool_waiting_queue` - 连接池状态
+  - `http_request_duration_seconds{method,endpoint,status_code}` - HTTP 延迟
+
+- **Grafana Dashboard**
+  - 服务状态概览
+  - 告警接入延迟 P50/P95/P99
+  - 降噪处理性能
+  - 处置动作成功率
+  - HTTP API 延迟分布
+
+- **日志**
+  - 结构化日志（structlog）
+  - Trace ID 全链路追踪
+  - 分级日志（DEBUG/INFO/WARNING/ERROR）
+
+#### 部署与运维
+
+- **Docker 容器化**
+  - 多阶段构建 Dockerfile（<500MB）
+  - Docker Compose 编排（app + db + redis + syslog）
+  - 非 root 用户运行
+  - 健康检查（/health + /ready + /metrics）
+
+- **数据管理**
+  - PostgreSQL 表分区（按月）
+  - 数据归档（JSONL.GZ 压缩 ≥70%）
+  - 保留策略自动化执行
+  - 定时分区预创建
+
+- **初始化脚本**
+  - 一键部署脚本
+  - 数据库迁移（alembic）
+  - 默认管理员创建
+  - 数据字典初始化
+
+### Changed
+
+#### 架构优化
+
+- SQLAlchemy 2.0 异步 ORM
+- FastAPI + Uvicorn ASGI 服务
+- Pydantic v2 数据验证
+- 中间件栈优化（Trace ID → Security Headers → Rate Limit → CORS）
+
+#### 性能改进
+
+- 连接池优化（pool_size=5, max_overflow=15）
+- 批量写入优化
+- 分区表减少索引膨胀
+
+### Fixed
+
+- 审计日志不可删除、不可篡改
+- 高风险操作强制审批拦截
+- 自动回滚机制不可关闭
+
+### Security
+
+- bcrypt cost=12 密码哈希
+- JWT HS256 签名（24h 过期）
+- 登录失败追踪（防暴力破解）
+- 敏感信息不落日志
+
+---
+
 ## [Unreleased]
 
 ### M2-S3 (P3首周末) - 预计 2026-05-15

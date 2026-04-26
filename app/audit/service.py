@@ -15,10 +15,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from .schemas import AuditActionType, AuditExportFormat, AuditLogOut, AuditQuery
-
-
-class AuditWriteError(Exception):
-    """审计写入失败。处置服务必须捕获并阻止动作执行。"""
+from .writer import AuditWriteError
 
 
 class AuditService:

@@ -11,7 +11,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import Lock
 from typing import Any
@@ -36,9 +36,7 @@ class RuleMetric:
     @property
     def false_positive_rate(self) -> float:
         """误报率 = 人工修正次数 / 命中次数。"""
-        return (
-            self.false_positive_count / self.hit_count if self.hit_count else 0.0
-        )
+        return self.false_positive_count / self.hit_count if self.hit_count else 0.0
 
     def as_dict(self) -> dict[str, Any]:
         """序列化为字典（供 API/持久化使用）。"""
@@ -49,9 +47,7 @@ class RuleMetric:
             "false_positive_count": self.false_positive_count,
             "average_confidence": round(self.average_confidence, 4),
             "false_positive_rate": round(self.false_positive_rate, 4),
-            "last_hit_at": self.last_hit_at.isoformat()
-            if self.last_hit_at
-            else None,
+            "last_hit_at": self.last_hit_at.isoformat() if self.last_hit_at else None,
         }
 
 
@@ -118,9 +114,7 @@ class MetricsRecorder:
                 self._archive.append(entry)
             before = len(self._archive)
             self._archive = [
-                e
-                for e in self._archive
-                if datetime.fromisoformat(e["archived_at"]) >= cutoff
+                e for e in self._archive if datetime.fromisoformat(e["archived_at"]) >= cutoff
             ]
             return before - len(self._archive)
 
@@ -131,7 +125,7 @@ class MetricsRecorder:
 
 
 def schedule_daily_rollover(
-    recorder: "MetricsRecorder",
+    recorder: MetricsRecorder,
     scheduler: Any,
     hour: int = 2,
     minute: int = 0,

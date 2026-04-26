@@ -1,0 +1,19 @@
+# =============================================================================
+# Grafana Dashboard Provisioning
+# 【部署Agent·部署与运维】
+# =============================================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'SOAR Dashboards'
+    orgId: 1
+    folder: 'SOAR'
+    folderUid: 'soar'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false

@@ -11,6 +11,7 @@
 - require_admin：admin 角色
 - require_analyst：analyst 或 admin 角色
 """
+
 from __future__ import annotations
 
 import time
@@ -50,8 +51,10 @@ def get_trace_id(request: Request) -> str:
 
 
 def ok(data: Any = None, msg: str = "ok", *, trace_id: str | None = None) -> dict:
+    from core.exceptions import ErrorCode
+
     return {
-        "code": 0,
+        "code": int(ErrorCode.SUCCESS),
         "msg": msg,
         "data": data,
         "trace_id": trace_id or new_trace_id(),
@@ -79,4 +82,3 @@ def paginated(items: list, total: int, page: int, page_size: int) -> dict:
 
 def since_now(seconds: int) -> int:
     return int(time.time()) - seconds
-

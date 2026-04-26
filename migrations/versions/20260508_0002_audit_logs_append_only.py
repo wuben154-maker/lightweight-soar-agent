@@ -14,14 +14,14 @@ Create Date: 2026-05-08
 
 from __future__ import annotations
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 from alembic import op
 
 revision: str = "20260508_0002"
-down_revision: Union[str, None] = "20260424_0001"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "20260424_0001"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 _UPGRADE_SQL = r"""
@@ -82,8 +82,82 @@ FOR EACH ROW EXECUTE FUNCTION audit_logs_deny_modify();
 
 
 def upgrade() -> None:
-    op.execute(_UPGRADE_SQL)
+    # 拆分为多个语句以兼容 asyncpg
+    op.execute("DROP TRIGGER IF EXISTS audit_logs_no_update ON audit_logs")
+    op.execute("DROP TRIGGER IF EXISTS audit_logs_no_delete ON audit_logs")
+    op.execute("DROP FUNCTION IF EXISTS audit_logs_deny_modify()")
+
+    op.execute(
+        """
+CREATE OR REPLACE FUNCTION soar_audit_logs_block_mutation()
+RETURNS TRIGGER AS $$
+BEGIN
+    RAISE EXCEPTION
+        'audit_logs 表禁止 % 操作（append-only，等保合规要求）', TG_OP
+        USING ERRCODE = 'insufficient_privilege';
+END;
+$$ LANGUAGE plpgsql
+"""
+    )
+
+    op.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_update ON audit_logs")
+    op.execute(
+        """
+CREATE TRIGGER trg_audit_logs_no_update
+BEFORE UPDATE ON audit_logs
+FOR EACH ROW EXECUTE FUNCTION soar_audit_logs_block_mutation()
+"""
+    )
+
+    op.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_delete ON audit_logs")
+    op.execute(
+        """
+CREATE TRIGGER trg_audit_logs_no_delete
+BEFORE DELETE ON audit_logs
+FOR EACH ROW EXECUTE FUNCTION soar_audit_logs_block_mutation()
+"""
+    )
+
+    op.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_truncate ON audit_logs")
+    op.execute(
+        """
+CREATE TRIGGER trg_audit_logs_no_truncate
+BEFORE TRUNCATE ON audit_logs
+FOR EACH STATEMENT EXECUTE FUNCTION soar_audit_logs_block_mutation()
+"""
+    )
 
 
 def downgrade() -> None:
-    op.execute(_DOWNGRADE_SQL)
+    # 拆分为多个语句以兼容 asyncpg
+    op.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_truncate ON audit_logs")
+    op.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_delete ON audit_logs")
+    op.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_update ON audit_logs")
+    op.execute("DROP FUNCTION IF EXISTS soar_audit_logs_block_mutation()")
+
+    op.execute(
+        """
+CREATE OR REPLACE FUNCTION audit_logs_deny_modify()
+RETURNS TRIGGER AS $$
+BEGIN
+    RAISE EXCEPTION 'audit_logs is append-only (% denied)', TG_OP;
+END;
+$$ LANGUAGE plpgsql
+"""
+    )
+
+    op.execute(
+        """
+CREATE TRIGGER audit_logs_no_update
+BEFORE UPDATE ON audit_logs
+FOR EACH ROW EXECUTE FUNCTION audit_logs_deny_modify()
+"""
+    )
+
+    op.execute(
+        """
+CREATE TRIGGER audit_logs_no_delete
+BEFORE DELETE ON audit_logs
+FOR EACH ROW EXECUTE FUNCTION audit_logs_deny_modify()
+"""
+    )

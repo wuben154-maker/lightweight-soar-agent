@@ -10,8 +10,8 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from core.models import NormalizedAlert
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
+from core.models import NormalizedAlert
 
 
 class NoiseSuppressionRule(BaseRule):
@@ -41,9 +41,7 @@ class NoiseSuppressionRule(BaseRule):
             return self._apply_known_fp(alert)
         return RuleOutcome()
 
-    def _apply_high_freq(
-        self, alert: NormalizedAlert, ctx: RuleContext
-    ) -> RuleOutcome:
+    def _apply_high_freq(self, alert: NormalizedAlert, ctx: RuleContext) -> RuleOutcome:
         window: int = int(self.params.get("window_minutes", 60))
         threshold: int = int(self.params.get("threshold", 100))
         counter: dict[str, Any] = ctx.state.setdefault(self._STATE_KEY, {})
@@ -88,11 +86,7 @@ class NoiseSuppressionRule(BaseRule):
         fp = {r.lower() for r in self.params.get("fp_rule_names", [])}
         if alert.rule_name and alert.rule_name.lower() in fp:
             return RuleOutcome(
-                hits=[
-                    self.make_hit(
-                        f"命中规则 {alert.rule_name} 已登记为已知误报签名"
-                    )
-                ],
+                hits=[self.make_hit(f"命中规则 {alert.rule_name} 已登记为已知误报签名")],
                 suppress=True,
             )
         return RuleOutcome()

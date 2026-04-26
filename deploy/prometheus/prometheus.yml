@@ -1,15 +1,95 @@
-# 【部署Agent·部署与运维】Prometheus 抓取配置
+# =============================================================================
+# Prometheus 抓取配置
+# 【部署Agent·部署与运维】
+# =============================================================================
+
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+  # Prometheus 运行时指标保留天数
+  retention: "15d"
+
+# Alertmanager 配置（可选）
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ["alertmanager:9093"]
+
+# 告警规则文件
+rule_files:
+  - /etc/prometheus/rules/*.yml
 
 scrape_configs:
-  - job_name: soar-app
+  # ---------------------------------------------------------------------------
+  # SOAR App 主服务指标
+  # ---------------------------------------------------------------------------
+  - job_name: "soar-app"
     metrics_path: /metrics
+    scrape_interval: 15s
+    scrape_timeout: 10s
     static_configs:
       - targets: ["app:8000"]
+        labels:
+          service: soar-app
+          env: "${PROMETHEUS_ENV:-production}"
+    relabel_configs:
+      # 保留原始 job 标签
+      - action: labelkeep
+        regex: "service|env|instance"
 
-  - job_name: soar-scheduler
+  # ---------------------------------------------------------------------------
+  # SOAR Scheduler 定时任务指标（复用 app 的 /metrics）
+  # ---------------------------------------------------------------------------
+  - job_name: "soar-scheduler"
     metrics_path: /metrics
+    scrape_interval: 30s
+    scrape_timeout: 15s
     static_configs:
-      - targets: ["scheduler:8001"]
+      - targets: ["app:8000"]
+        labels:
+          service: soar-scheduler
+          env: "${PROMETHEUS_ENV:-production}"
+    relabel_configs:
+      # APScheduler 任务的指标通过 job 标签区分
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: "scheduler"
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 数据库指标（通过 postgres_exporter，可选）
+  # ---------------------------------------------------------------------------
+  - job_name: "soar-db"
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["db-exporter:9187"]
+        labels:
+          service: postgres
+          env: "${PROMETHEUS_ENV:-production}"
+    # 如果没有独立的 exporter，可通过脚本伪采集（占位）
+    # static_configs:
+    #   - targets: ["app:8000"]
+    #     labels:
+    #       service: postgres-meta
+
+  # ---------------------------------------------------------------------------
+  # Redis 指标（通过 redis_exporter，可选）
+  # ---------------------------------------------------------------------------
+  - job_name: "soar-redis"
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+        labels:
+          service: redis
+          env: "${PROMETHEUS_ENV:-production}"
+
+# =============================================================================
+# 存储配置
+# =============================================================================
+storage:
+  tsdb:
+    path: /prometheus
+    # 块持久化配置
+    retention.time: "15d"
+    wal-compression: true

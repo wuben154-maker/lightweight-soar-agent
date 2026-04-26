@@ -6,9 +6,15 @@ import json
 from datetime import datetime, timedelta
 
 import pytest
+from fastapi.responses import PlainTextResponse
 
 from app.audit.schemas import AuditActionType, AuditExportFormat, AuditQuery
 from app.audit.service import AuditService, AuditWriteError
+
+
+@pytest.fixture
+def mock_audit_svc() -> AuditService:
+    return AuditService()
 
 
 @pytest.mark.asyncio
@@ -76,3 +82,83 @@ async def test_audit_purge_expired():
     purged = await svc.purge_expired()
     assert purged == 1
     assert len(svc) == 0
+
+
+# ---------- AuditQuery 构造测试 ----------
+from app.audit.schemas import AuditQuery
+
+
+def test_audit_query_defaults():
+    q = AuditQuery()
+    assert q.start_time is None
+    assert q.end_time is None
+    assert q.limit == 200
+    assert q.offset == 0
+
+
+def test_audit_query_with_filters():
+    start = datetime(2025, 1, 1)
+    end = datetime(2025, 12, 31)
+    q = AuditQuery(
+        start_time=start,
+        end_time=end,
+        action_type=AuditActionType.EXECUTION,
+        incident_id="inc-1",
+        requester="admin",
+        limit=100,
+        offset=10,
+    )
+    assert q.start_time == start
+    assert q.end_time == end
+    assert q.action_type == AuditActionType.EXECUTION
+    assert q.incident_id == "inc-1"
+    assert q.requester == "admin"
+    assert q.limit == 100
+    assert q.offset == 10
+
+
+async def test_list_audit_empty(mock_audit_svc):
+    from app.audit.router import list_audit
+
+    result = await list_audit(q=AuditQuery(), svc=mock_audit_svc)
+    assert result["code"] == 200
+    assert result["data"]["items"] == []
+    assert result["data"]["count"] == 0
+
+
+async def test_list_audit_with_records(mock_audit_svc):
+    from app.audit.router import list_audit
+
+    await mock_audit_svc.write(action_type=AuditActionType.EXECUTION, incident_id="x")
+    result = await list_audit(q=AuditQuery(), svc=mock_audit_svc)
+    assert result["code"] == 200
+    assert result["data"]["count"] == 1
+    assert result["data"]["items"][0]["incident_id"] == "x"
+
+
+async def test_export_audit_csv(mock_audit_svc):
+    from app.audit.router import export_audit
+
+    await mock_audit_svc.write(action_type=AuditActionType.EXECUTION, incident_id="y")
+    result = await export_audit(
+        fmt=AuditExportFormat.CSV,
+        q=AuditQuery(),
+        svc=mock_audit_svc,
+    )
+    assert isinstance(result, PlainTextResponse)
+    assert "audit_id,action_type,incident_id" in result.body.decode()
+    assert "y" in result.body.decode()
+
+
+async def test_export_audit_json(mock_audit_svc):
+    from app.audit.router import export_audit
+
+    await mock_audit_svc.write(action_type=AuditActionType.ROLLBACK, incident_id="z")
+    result = await export_audit(
+        fmt=AuditExportFormat.JSON,
+        q=AuditQuery(),
+        svc=mock_audit_svc,
+    )
+    data = json.loads(result.body.decode())
+    assert len(data) == 1
+    assert data[0]["incident_id"] == "z"

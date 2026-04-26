@@ -1,8 +1,9 @@
 """Generic firewall parser."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 from app.normalize.field_mapper import (
     DeviceType,
@@ -31,7 +32,7 @@ class FirewallParser(BaseParser):
         payload: dict[str, Any],
         *,
         source: str,
-        raw_payload: Optional[dict[str, Any]] = None,
+        raw_payload: dict[str, Any] | None = None,
     ) -> ParseResult:
         errors: list[str] = []
         if not isinstance(payload, dict):
@@ -90,13 +91,13 @@ class FirewallParser(BaseParser):
         return ParseResult(alert=alert, errors=errors)
 
 
-def _opt_str(v: Any) -> Optional[str]:
+def _opt_str(v: Any) -> str | None:
     if v is None or v == "":
         return None
     return str(v)
 
 
-def _opt_int(v: Any) -> Optional[int]:
+def _opt_int(v: Any) -> int | None:
     if v is None or v == "":
         return None
     try:

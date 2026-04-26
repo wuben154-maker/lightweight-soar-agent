@@ -14,6 +14,7 @@
 
 【测试Agent·测试与质量】
 """
+
 from __future__ import annotations
 
 import json
@@ -23,7 +24,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from locust import HttpUser, between, events, task
-
 
 # --------------------------------------------------------------------- #
 # 测试数据

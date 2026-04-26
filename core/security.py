@@ -8,6 +8,7 @@
 - bcrypt cost=12，JWT HS256，Token 默认过期 24h。
 - 黑名单与限流均支持内存实现，生产建议接入 Redis。
 """
+
 from __future__ import annotations
 
 import hmac
@@ -40,9 +41,7 @@ MIN_PASSWORD_LENGTH = 8
 def _get_jwt_secret() -> str:
     secret = os.environ.get("JWT_SECRET_KEY", "")
     if len(secret.encode("utf-8")) < 32:
-        raise RuntimeError(
-            "JWT_SECRET_KEY 未配置或长度不足 32 字节，禁止启动。"
-        )
+        raise RuntimeError("JWT_SECRET_KEY 未配置或长度不足 32 字节，禁止启动。")
     return secret
 
 
@@ -114,7 +113,7 @@ def decode_token(token: str) -> dict[str, Any]:
 
 # ---------- Token 黑名单（单例，内存实现） ----------
 class TokenBlacklist:
-    _instance: "TokenBlacklist | None" = None
+    _instance: TokenBlacklist | None = None
     _singleton_lock = threading.Lock()
 
     def __init__(self) -> None:
@@ -122,7 +121,7 @@ class TokenBlacklist:
         self._lock = threading.Lock()
 
     @classmethod
-    def instance(cls) -> "TokenBlacklist":
+    def instance(cls) -> TokenBlacklist:
         with cls._singleton_lock:
             if cls._instance is None:
                 cls._instance = cls()

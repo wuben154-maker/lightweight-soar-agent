@@ -5,13 +5,14 @@ used as the output schema of the whole normalization pipeline, plus a
 completeness checker used in tests and the ``/api/v1/normalize/debug``
 endpoint.
 """
+
 from __future__ import annotations
 
 import ipaddress
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Optional
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -44,7 +45,7 @@ class Severity(str, Enum):
     CRITICAL = "Critical"
 
     @classmethod
-    def coerce(cls, value: Any) -> "Severity":
+    def coerce(cls, value: Any) -> Severity:
         """Accept common synonyms/ints and return a canonical Severity."""
         if value is None:
             return cls.LOW
@@ -52,11 +53,22 @@ class Severity(str, Enum):
             return value
         s = str(value).strip().lower()
         mapping = {
-            "1": cls.LOW, "low": cls.LOW, "info": cls.LOW, "informational": cls.LOW,
-            "2": cls.MEDIUM, "medium": cls.MEDIUM, "med": cls.MEDIUM, "warning": cls.MEDIUM,
-            "3": cls.HIGH, "high": cls.HIGH, "error": cls.HIGH,
-            "4": cls.CRITICAL, "critical": cls.CRITICAL, "crit": cls.CRITICAL,
-            "severe": cls.CRITICAL, "fatal": cls.CRITICAL,
+            "1": cls.LOW,
+            "low": cls.LOW,
+            "info": cls.LOW,
+            "informational": cls.LOW,
+            "2": cls.MEDIUM,
+            "medium": cls.MEDIUM,
+            "med": cls.MEDIUM,
+            "warning": cls.MEDIUM,
+            "3": cls.HIGH,
+            "high": cls.HIGH,
+            "error": cls.HIGH,
+            "4": cls.CRITICAL,
+            "critical": cls.CRITICAL,
+            "crit": cls.CRITICAL,
+            "severe": cls.CRITICAL,
+            "fatal": cls.CRITICAL,
         }
         return mapping.get(s, cls.LOW)
 
@@ -64,39 +76,65 @@ class Severity(str, Enum):
 class NormalizedAlert(BaseModel):
     """Canonical internal alert schema produced by the normalizer."""
 
-    alert_id: UUID = Field(default_factory=uuid4)
+    alert_id: str = Field(default_factory=lambda: str(uuid4()))
     source: str
     device_type: DeviceType = DeviceType.UNKNOWN
-    vendor: Optional[str] = None
-    original_alert_id: Optional[str] = None
+    vendor: str | None = None
+    original_alert_id: str | None = None
     timestamp: datetime
-    trace_id: Optional[str] = None
-    hostname: Optional[str] = None
-    username: Optional[str] = None
-    src_ip: Optional[str] = None
-    dst_ip: Optional[str] = None
-    dst_domain: Optional[str] = None
-    src_port: Optional[int] = None
-    dst_port: Optional[int] = None
-    protocol: Optional[str] = None
-    action: Optional[str] = None
-    process_name: Optional[str] = None
-    file_path: Optional[str] = None
-    command_line: Optional[str] = None
-    threat_category: Optional[str] = None
+    trace_id: str = ""
+    hostname: str | None = None
+    username: str | None = None
+    src_ip: str | None = None
+    dst_ip: str | None = None
+    dst_domain: str | None = None
+    src_port: int | None = None
+    dst_port: int | None = None
+    protocol: str | None = None
+    action: str | None = None
+    process_name: str | None = None
+    file_path: str | None = None
+    command_line: str | None = None
+    threat_category: str | None = None
     severity: Severity = Severity.LOW
-    rule_name: Optional[str] = None
-    confidence: Optional[float] = None
-    event_id: Optional[str] = None
-    logon_type: Optional[str] = None
-    target_account: Optional[str] = None
+    rule_name: str | None = None
+    confidence: float = 0.5
+    event_id: str | None = None
+    logon_type: str | None = None
+    target_account: str | None = None
     raw_payload: dict[str, Any] = Field(default_factory=dict)
+    attack_stage: str | None = None
+    asset_importance: str = "medium"
+
+    @field_validator("alert_id", mode="before")
+    @classmethod
+    def _coerce_alert_id(cls, v):
+        """Convert UUID to string if needed."""
+        if v is None:
+            return str(uuid4())
+        return str(v)
+
+    @property
+    def occurred_at(self) -> datetime:
+        """Alias for timestamp to maintain compatibility with denoise engine."""
+        return self.timestamp
+
+    @property
+    def source_type(self) -> str:
+        """Alias for source to maintain compatibility with core.models."""
+        return self.source
+
+    class Config:
+        """Pydantic config to allow property access for enum-like fields."""
+
+        use_enum_values = True
+
     normalization_failed: bool = False
     normalization_errors: list[str] = Field(default_factory=list)
 
     @field_validator("src_ip", "dst_ip")
     @classmethod
-    def _validate_ip(cls, v: Optional[str]) -> Optional[str]:
+    def _validate_ip(cls, v: str | None) -> str | None:
         if v is None or v == "":
             return None
         try:
@@ -106,7 +144,7 @@ class NormalizedAlert(BaseModel):
 
     @field_validator("src_port", "dst_port", mode="before")
     @classmethod
-    def _validate_port(cls, v: Any) -> Optional[int]:
+    def _validate_port(cls, v: Any) -> int | None:
         """Coerce port values to int in [0, 65535] or None. Never raises.
 
         Runs in ``mode="before"`` so that bad upstream data (e.g. the
@@ -131,7 +169,7 @@ class NormalizedAlert(BaseModel):
 
     @field_validator("confidence", mode="before")
     @classmethod
-    def _validate_confidence(cls, v: Any) -> Optional[float]:
+    def _validate_confidence(cls, v: Any) -> float | None:
         """Coerce confidence to float in [0.0, 1.0] or None. Never raises."""
         if v is None or v == "":
             return None
@@ -167,7 +205,7 @@ def check_completeness(
     }
 
 
-def parse_timestamp(value: Any) -> Optional[datetime]:
+def parse_timestamp(value: Any) -> datetime | None:
     """Best-effort ISO-8601 / epoch timestamp parser. Returns UTC datetime."""
     if value is None or value == "":
         return None

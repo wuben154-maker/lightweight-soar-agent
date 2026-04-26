@@ -1,4 +1,5 @@
 """连接器状态 API。"""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request

@@ -6,6 +6,7 @@
 * ``GET  /api/v1/normalize/parsers`` - list registered parsers.
 * ``GET  /api/v1/normalize/adapters`` - list registered adapters.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -57,10 +58,12 @@ async def list_adapters(
         {"vendor": a.vendor, "device_type": a.device_type, "class": type(a).__name__}
         for a in service._adapters
     ]
-    items.append({
-        "vendor": service._fallback.vendor,
-        "device_type": service._fallback.device_type,
-        "class": type(service._fallback).__name__,
-        "fallback": True,
-    })
+    items.append(
+        {
+            "vendor": service._fallback.vendor,
+            "device_type": service._fallback.device_type,
+            "class": type(service._fallback).__name__,
+            "fallback": True,
+        }
+    )
     return items

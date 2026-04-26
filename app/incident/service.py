@@ -8,17 +8,16 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
 
-from core.models import NormalizedAlert
 from app.incident.correlation_engine import CorrelationEngine
 from app.incident.schemas import SecurityIncident
+from core.models import NormalizedAlert
 
 
 class IncidentService:
     """事件管理服务（内存实现）。"""
 
-    def __init__(self, engine: Optional[CorrelationEngine] = None) -> None:
+    def __init__(self, engine: CorrelationEngine | None = None) -> None:
         self.engine = engine or CorrelationEngine()
         self._history: dict[str, SecurityIncident] = {}
 
@@ -30,8 +29,8 @@ class IncidentService:
 
     def list_incidents(
         self,
-        severity: Optional[str] = None,
-        since: Optional[datetime] = None,
+        severity: str | None = None,
+        since: datetime | None = None,
         limit: int = 50,
     ) -> list[SecurityIncident]:
         """按条件过滤事件列表。"""
@@ -43,6 +42,6 @@ class IncidentService:
         items.sort(key=lambda i: i.time_window_end, reverse=True)
         return items[:limit]
 
-    def get_incident(self, incident_id: str) -> Optional[SecurityIncident]:
+    def get_incident(self, incident_id: str) -> SecurityIncident | None:
         """按 ID 查询事件。"""
         return self._history.get(incident_id)

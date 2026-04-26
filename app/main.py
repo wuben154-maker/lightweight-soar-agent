@@ -8,6 +8,7 @@
 - 挂载 web/ 目录为静态站点（根路径）
 - 中间件：限流 / 安全响应头 / Prometheus / CORS / Trace
 """
+
 from __future__ import annotations
 
 import logging
@@ -130,7 +131,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Lightweight SOAR Agent", version="0.1.0", lifespan=lifespan)
 
 if install_middleware is not None:
-    # core.middleware 提供 TraceId / SecurityHeaders / RateLimit / HTTPSRedirect / Exception 一揽子中间件
+    # core.middleware provides TraceId/SecurityHeaders/RateLimit/HTTPSRedirect/Exception middleware
     install_middleware(app)
 else:
     if RateLimitMiddleware is not None:
@@ -172,11 +173,7 @@ async def metrics() -> PlainTextResponse:
     if render_metrics is not None:
         body, content_type = render_metrics()
         return PlainTextResponse(body, media_type=content_type)
-    fallback = (
-        "# HELP soar_up 1 if the service is up\n"
-        "# TYPE soar_up gauge\n"
-        "soar_up 1\n"
-    )
+    fallback = "# HELP soar_up 1 if the service is up\n" "# TYPE soar_up gauge\n" "soar_up 1\n"
     return PlainTextResponse(fallback, media_type="text/plain; version=0.0.4")
 
 

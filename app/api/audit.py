@@ -1,4 +1,5 @@
 """处置审计 API。"""
+
 from __future__ import annotations
 
 import csv
@@ -51,7 +52,7 @@ async def export_audit(
     start_ts: int | None = None,
     end_ts: int | None = None,
     q: str | None = None,
-    format: str = Query("csv", pattern="^(csv|json)$"),
+    fmt: str = Query("csv", pattern="^(csv|json)$"),
     _=Depends(require_auth),
     session: AsyncSession = Depends(get_session),
 ):
@@ -65,7 +66,7 @@ async def export_audit(
         end_ts=end_ts,
         q=q,
     )
-    if format == "json":
+    if fmt == "json":
         body = _json.dumps(items, ensure_ascii=False, indent=2)
         return StreamingResponse(
             iter([body]),

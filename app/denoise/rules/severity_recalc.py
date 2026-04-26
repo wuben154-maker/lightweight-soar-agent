@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from core.models import AssetImportanceEnum, NormalizedAlert, SeverityEnum
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
-
+from core.models import AssetImportanceEnum, NormalizedAlert, SeverityEnum
 
 _SEV_ORDER = [
     SeverityEnum.INFO,
@@ -49,14 +48,24 @@ class SeverityRecalcRule(BaseRule):
 
         if mode == "asset_upgrade":
             targets = {a.lower() for a in self.params.get("target_asset", ["critical"])}
-            if alert.asset_importance.value.lower() in targets:
+            asset_val = (
+                alert.asset_importance.value
+                if hasattr(alert.asset_importance, "value")
+                else str(alert.asset_importance)
+            )
+            if asset_val.lower() in targets:
                 new_sev = _shift(alert.severity, delta)
                 if new_sev != alert.severity:
+                    sev_before = (
+                        alert.severity.value
+                        if hasattr(alert.severity, "value")
+                        else str(alert.severity)
+                    )
+                    sev_after = new_sev.value if hasattr(new_sev, "value") else str(new_sev)
                     return RuleOutcome(
                         hits=[
                             self.make_hit(
-                                f"资产重要性={alert.asset_importance.value}，严重级 "
-                                f"{alert.severity.value}→{new_sev.value}",
+                                f"资产重要性={asset_val}，严重级 " f"{sev_before}→{sev_after}",
                                 delta=delta,
                             )
                         ],
@@ -75,11 +84,16 @@ class SeverityRecalcRule(BaseRule):
             if off_hours and low_asset:
                 new_sev = _shift(alert.severity, -abs(delta))
                 if new_sev != alert.severity:
+                    sev_before = (
+                        alert.severity.value
+                        if hasattr(alert.severity, "value")
+                        else str(alert.severity)
+                    )
+                    sev_after = new_sev.value if hasattr(new_sev, "value") else str(new_sev)
                     return RuleOutcome(
                         hits=[
                             self.make_hit(
-                                f"非工作时段(h={h}) + 低资产，严重级 "
-                                f"{alert.severity.value}→{new_sev.value}"
+                                f"非工作时段(h={h}) + 低资产，严重级 " f"{sev_before}→{sev_after}"
                             )
                         ],
                         severity_override=new_sev,

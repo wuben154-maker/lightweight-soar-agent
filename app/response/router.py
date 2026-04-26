@@ -14,12 +14,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app.audit.service import AuditService, get_audit_service
-
 from core.models import (
     ApproveRequest,
-    BatchApproveRequest,
-    ExecutionModeEnumRequest,
+    BatchApprovalRequest,
+    ExecutionModeRequest,
 )
+
 from .approval_service import ApprovalService
 from .dry_run import DryRunManager
 from .rollback_manager import RollbackManager
@@ -85,7 +85,7 @@ async def approve_incident(
 
 @router.post("/approvals/batch")
 async def batch_approve(
-    req: BatchApproveRequest,
+    req: BatchApprovalRequest,
     svc: ApprovalService = Depends(get_approval_service),
 ):
     if len(req.approval_ids) > 50:
@@ -113,20 +113,21 @@ async def list_templates(svc: ApprovalService = Depends(get_approval_service)):
 
 @router.post("/config/execution_mode")
 async def switch_execution_mode(
-    req: ExecutionModeEnumRequest,
+    req: ExecutionModeRequest,
     dry: DryRunManager = Depends(get_dry_run),
     audit: AuditService = Depends(get_audit_service),
 ):
-    previous = dry.mode
-    dry.set_mode(req.mode)
     from app.audit.schemas import AuditActionType
 
+    # Audit write must succeed BEFORE mode change to block action on failure
+    previous = dry.mode
     await audit.write(
         action_type=AuditActionType.MODE_SWITCH,
         requester=req.operator,
         execution_result=req.mode.value,
         extra={"previous_mode": previous.value, "new_mode": req.mode.value},
     )
+    dry.set_mode(req.mode)
     return {
         "code": 200,
         "msg": "ok",

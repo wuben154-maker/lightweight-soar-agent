@@ -3,10 +3,11 @@
 Accepts a vendor-neutral dict already produced by an adapter (or a
 payload whose keys already match the canonical names).
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 from app.normalize.field_mapper import (
     DeviceType,
@@ -41,7 +42,7 @@ class EDRParser(BaseParser):
         payload: dict[str, Any],
         *,
         source: str,
-        raw_payload: Optional[dict[str, Any]] = None,
+        raw_payload: dict[str, Any] | None = None,
     ) -> ParseResult:
         errors: list[str] = []
         if not isinstance(payload, dict):
@@ -93,7 +94,7 @@ class EDRParser(BaseParser):
         return ParseResult(alert=alert, errors=errors)
 
 
-def _opt_str(v: Any) -> Optional[str]:
+def _opt_str(v: Any) -> str | None:
     if v is None or v == "":
         return None
     return str(v)

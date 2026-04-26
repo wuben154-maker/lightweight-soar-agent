@@ -5,13 +5,15 @@
 - GET /ready：就绪检查（校验数据库连接、规则引擎、磁盘空间）
 任一子检查失败返回 503。
 """
+
 from __future__ import annotations
 
 import os
 import shutil
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse

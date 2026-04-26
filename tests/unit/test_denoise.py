@@ -13,19 +13,18 @@ import pytest
 from app.denoise.decision import DecisionEngine
 from app.denoise.engine import DenoiseEngine
 from app.denoise.metrics_recorder import MetricsRecorder
-from core.models import (
-    DenoiseActionEnum,
-    AssetImportanceEnum,
-    NormalizedAlert,
-    SeverityEnum,
-)
 from app.denoise.rule_loader import RuleLoader
 from app.denoise.rules.base import RuleContext
 from app.denoise.rules.dedup import DeduplicationRule, compute_dedupe_key
 from app.denoise.rules.noise import NoiseSuppressionRule
 from app.denoise.rules.severity_recalc import SeverityRecalcRule
 from app.denoise.rules.whitelist import WhitelistRule
-
+from core.models import (
+    AssetImportanceEnum,
+    DenoiseActionEnum,
+    NormalizedAlert,
+    SeverityEnum,
+)
 
 RULES_YAML = Path(__file__).resolve().parents[2] / "app" / "denoise" / "baseline_rules.yaml"
 

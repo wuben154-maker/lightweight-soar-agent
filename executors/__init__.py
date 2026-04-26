@@ -12,8 +12,25 @@ from .base import (
     ImpactRecommendation,
     RiskLevel,
 )
-from .edr import EDRClient, EDRExecutor
-from .firewall import FirewallBlockExecutor, FirewallClient
+from .edr import (
+    EDRClient,
+    EDRExecutor,
+    EDRVendor,
+    BaseEDRClient,
+    GenericEDRClient,
+    CrowdStrikeClient,
+    SentinelOneClient,
+    create_edr_client,
+)
+from .firewall import (
+    FirewallBlockExecutor,
+    FirewallClient,
+    FirewallVendor,
+    BaseFirewallClient,
+    FortiGateClient,
+    PaloAltoClient,
+    create_firewall_client,
+)
 from .notification import NotificationExecutor, SMTPSender, WeChatSender
 from .registry import ExecutorRegistry
 from .webhook import HTTPClient, WebhookExecutor
@@ -31,8 +48,19 @@ __all__ = [
     "RiskLevel",
     "EDRClient",
     "EDRExecutor",
+    "EDRVendor",
+    "BaseEDRClient",
+    "GenericEDRClient",
+    "CrowdStrikeClient",
+    "SentinelOneClient",
+    "create_edr_client",
     "FirewallBlockExecutor",
     "FirewallClient",
+    "FirewallVendor",
+    "BaseFirewallClient",
+    "FortiGateClient",
+    "PaloAltoClient",
+    "create_firewall_client",
     "NotificationExecutor",
     "SMTPSender",
     "WeChatSender",

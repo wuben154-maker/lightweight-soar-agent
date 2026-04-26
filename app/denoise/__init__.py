@@ -6,8 +6,8 @@
     白名单 → 去重 → 聚合 → 噪声抑制 → 严重级重算 → 处置决策
 """
 
+from app.denoise.decision import Decision, DecisionEngine
 from app.denoise.engine import DenoiseEngine
-from app.denoise.decision import DecisionEngine, Decision
 from app.denoise.rule_loader import RuleLoader
 
 __all__ = ["DenoiseEngine", "DecisionEngine", "Decision", "RuleLoader"]

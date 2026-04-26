@@ -47,7 +47,7 @@ export const auth = {
   },
   logout() {
     this.clear();
-    location.href = '/login.html';
+    location.href = '/#/login';
   }
 };
 

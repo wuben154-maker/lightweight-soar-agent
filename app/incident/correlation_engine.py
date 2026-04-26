@@ -12,20 +12,19 @@ from __future__ import annotations
 import hashlib
 import time
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from threading import Lock
-from typing import Iterable, Optional
 
 from app.denoise._compat import get_logger, observe_duration
-from core.models import NormalizedAlert, SeverityEnum
 from app.incident.attack_patterns import match_patterns
 from app.incident.schemas import (
     AttackChainMatch,
     IncidentAlertRef,
     SecurityIncident,
 )
-
+from core.models import NormalizedAlert, SeverityEnum
 
 _SEV_RANK = {
     "Info": 0,
@@ -38,9 +37,7 @@ _SEV_RANK = {
 _MAX_ALERTS_PER_INCIDENT = 100
 
 
-def compute_correlation_key(
-    alert: NormalizedAlert, window_minutes: int = 15
-) -> str:
+def compute_correlation_key(alert: NormalizedAlert, window_minutes: int = 15) -> str:
     """主机/用户 + 攻击阶段 + 15 分钟时间桶 哈希。"""
     ts = alert.occurred_at
     bucket_minute = (ts.minute // window_minutes) * window_minutes
@@ -57,7 +54,7 @@ def _host_bucket_key(alert: NormalizedAlert, window_minutes: int) -> str:
     bucket_minute = (ts.minute // window_minutes) * window_minutes
     bucket = ts.replace(minute=bucket_minute, second=0, microsecond=0).isoformat()
     ident = alert.hostname or alert.username or "unknown"
-    return hashlib.sha256(f"{ident}|{bucket}".encode("utf-8")).hexdigest()[:32]
+    return hashlib.sha256(f"{ident}|{bucket}".encode()).hexdigest()[:32]
 
 
 @dataclass
@@ -105,14 +102,11 @@ class CorrelationEngine:
                 if draft is None:
                     draft = _IncidentDraft(
                         incident_id=str(uuid.uuid4()),
-                        correlation_key=compute_correlation_key(
-                            alert, self.window_minutes
-                        ),
+                        correlation_key=compute_correlation_key(alert, self.window_minutes),
                         hostname=alert.hostname,
                         username=alert.username,
                         window_start=alert.occurred_at,
-                        window_end=alert.occurred_at
-                        + timedelta(minutes=self.window_minutes),
+                        window_end=alert.occurred_at + timedelta(minutes=self.window_minutes),
                     )
                     self._drafts[host_key] = draft
                 draft.add(alert)
@@ -127,9 +121,7 @@ class CorrelationEngine:
         )
         return incident
 
-    def correlate_many(
-        self, alerts: Iterable[NormalizedAlert]
-    ) -> list[SecurityIncident]:
+    def correlate_many(self, alerts: Iterable[NormalizedAlert]) -> list[SecurityIncident]:
         """批量关联，返回各事件的最终快照（按 incident_id 去重）。"""
         latest: dict[str, SecurityIncident] = {}
         for a in alerts:

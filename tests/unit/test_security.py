@@ -8,6 +8,7 @@
 - 权限依赖（admin/analyst）
 - 输入校验防 SQL 注入（参数化查询 smoke test）
 """
+
 from __future__ import annotations
 
 import os
@@ -209,7 +210,5 @@ class TestInjectionGuards:
     def test_username_allowed_charset(self):
         from app.api.auth import UserCreateIn
 
-        body = UserCreateIn(
-            username="alice_01", password="StrongPass123", role="analyst"
-        )
+        body = UserCreateIn(username="alice_01", password="StrongPass123", role="analyst")
         assert body.username == "alice_01"

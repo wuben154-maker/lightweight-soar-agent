@@ -15,12 +15,16 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Iterable, Optional
 
 from app.denoise._compat import get_logger, observe_duration
 from app.denoise.decision import DecisionEngine
 from app.denoise.metrics_recorder import MetricsRecorder
+from app.denoise.rule_loader import LoadedRuleSet, RuleLoader
+from app.denoise.rules.aggregation import compute_aggregation_key
+from app.denoise.rules.base import BaseRule, RuleContext
+from app.denoise.rules.dedup import compute_dedupe_key
 from core.models import (
     DenoiseActionEnum,
     DenoiseResult,
@@ -28,10 +32,6 @@ from core.models import (
     RuleHit,
     SeverityEnum,
 )
-from app.denoise.rule_loader import LoadedRuleSet, RuleLoader
-from app.denoise.rules.aggregation import AggregationRule, compute_aggregation_key
-from app.denoise.rules.base import BaseRule, RuleContext
-from app.denoise.rules.dedup import DeduplicationRule, compute_dedupe_key
 
 
 class DenoiseEngine:
@@ -49,8 +49,8 @@ class DenoiseEngine:
     def __init__(
         self,
         loader: RuleLoader,
-        metrics: Optional[MetricsRecorder] = None,
-        decision: Optional[DecisionEngine] = None,
+        metrics: MetricsRecorder | None = None,
+        decision: DecisionEngine | None = None,
         working_hours: tuple[int, int] = (9, 18),
     ) -> None:
         self.loader = loader
@@ -63,7 +63,7 @@ class DenoiseEngine:
     def process(
         self,
         alert: NormalizedAlert,
-        now: Optional[datetime] = None,
+        now: datetime | None = None,
     ) -> DenoiseResult:
         """对单条告警执行完整降噪流水线，返回 DenoiseResult。"""
         start = time.perf_counter()
@@ -72,9 +72,8 @@ class DenoiseEngine:
 
         matched: list[RuleHit] = []
         suppressed = False
-        suppress_reason: Optional[str] = None
-        is_duplicate = False
-        aggregated_into: Optional[str] = None
+        suppress_reason: str | None = None
+        aggregated_into: str | None = None
         severity_before = alert.severity
         severity_after = alert.severity
         confidence_delta = 0.0
@@ -82,7 +81,11 @@ class DenoiseEngine:
         dedupe_key = compute_dedupe_key(alert)
         correlation_key = compute_aggregation_key(alert)
 
-        labels = {"trace_id": alert.trace_id, "source": alert.source_type}
+        labels = {
+            "trace_id": alert.trace_id,
+            "source": alert.source_type,
+            "rule_type": "denoise_pipeline",
+        }
         with observe_duration("denoise.pipeline.duration_ms", labels):
             for stage in self.PIPELINE:
                 rules = ruleset.by_type(stage)
@@ -93,7 +96,6 @@ class DenoiseEngine:
                 confidence_delta += stage_result["confidence_delta"]
 
                 if stage == "dedup" and stage_result["is_duplicate"]:
-                    is_duplicate = True
                     suppressed = True
                     suppress_reason = self._first_reason(stage_result["hits"])
                     break
@@ -147,9 +149,7 @@ class DenoiseEngine:
         )
         return result
 
-    def process_many(
-        self, alerts: Iterable[NormalizedAlert]
-    ) -> list[DenoiseResult]:
+    def process_many(self, alerts: Iterable[NormalizedAlert]) -> list[DenoiseResult]:
         """批量处理告警，复用共享状态（去重/聚合缓存）。"""
         return [self.process(a) for a in alerts]
 
@@ -167,7 +167,7 @@ class DenoiseEngine:
         _, snap = self.loader.reload_if_changed()
         return snap
 
-    def _build_context(self, now: Optional[datetime]) -> RuleContext:
+    def _build_context(self, now: datetime | None) -> RuleContext:
         ctx = RuleContext(
             now=now or datetime.utcnow(),
             state=self._shared_state,
@@ -186,8 +186,8 @@ class DenoiseEngine:
         hits: list[RuleHit] = []
         suppress = False
         is_duplicate = False
-        aggregated_into: Optional[str] = None
-        severity_override: Optional[Severity] = None
+        aggregated_into: str | None = None
+        severity_override: SeverityEnum | None = None
         confidence_delta = 0.0
 
         for rule in rules:
@@ -215,7 +215,7 @@ class DenoiseEngine:
         }
 
     @staticmethod
-    def _first_reason(hits: list[RuleHit]) -> Optional[str]:
+    def _first_reason(hits: list[RuleHit]) -> str | None:
         return hits[0].reason if hits else None
 
 

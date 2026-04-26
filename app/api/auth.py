@@ -10,6 +10,7 @@
 - POST   /api/v1/users             创建用户（admin only）
 - GET    /api/v1/users             用户列表（admin only）
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -58,7 +59,7 @@ class LoginIn(BaseModel):
 
 class TokenOut(BaseModel):
     access_token: str
-    token_type: Literal["bearer"] = "bearer"
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105 standard OAuth2 token type
     expires_in: int
 
 
@@ -108,16 +109,10 @@ async def login(
         )
         raise RateLimitedError("登录失败次数过多，账户已临时锁定")
 
-    result = await session.execute(
-        select(UserORM).where(UserORM.username == body.username)
-    )
+    result = await session.execute(select(UserORM).where(UserORM.username == body.username))
     user = result.scalar_one_or_none()
 
-    if (
-        user is None
-        or not user.enabled
-        or not verify_password(body.password, user.hashed_password)
-    ):
+    if user is None or not user.enabled or not verify_password(body.password, user.hashed_password):
         tracker.record_failure(ip)
         _logger.info(
             "login_failed",
@@ -129,9 +124,7 @@ async def login(
     user.last_login_at = datetime.now(tz=timezone.utc)
     await session.flush()
 
-    token, jti, expires_in = create_access_token(
-        subject=user.username, role=user.role
-    )
+    token, jti, expires_in = create_access_token(subject=user.username, role=user.role)
     _logger.info(
         "login_success",
         extra={
@@ -169,9 +162,7 @@ async def me(
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> UserOut:
-    result = await session.execute(
-        select(UserORM).where(UserORM.username == user.username)
-    )
+    result = await session.execute(select(UserORM).where(UserORM.username == user.username))
     orm = result.scalar_one_or_none()
     if orm is None:
         raise NotFoundError("用户不存在")

@@ -2,6 +2,7 @@
 
 from .schemas import AuditActionType, AuditExportFormat, AuditLogOut, AuditQuery
 from .service import AuditService, AuditWriteError, get_audit_service
+from .writer import AuditWriter
 
 __all__ = [
     "AuditActionType",
@@ -10,5 +11,6 @@ __all__ = [
     "AuditQuery",
     "AuditService",
     "AuditWriteError",
+    "AuditWriter",
     "get_audit_service",
 ]

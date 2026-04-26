@@ -12,16 +12,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
+from app.denoise.rules.base import RuleContext
 from core.models import (
-    DenoiseActionEnum,
     AssetImportanceEnum,
+    DenoiseActionEnum,
     NormalizedAlert,
     SeverityEnum,
 )
-from app.denoise.rules.base import RuleContext
-
 
 _CORE_HOURS = {9, 10, 11, 14, 15, 16}
 
@@ -46,7 +44,7 @@ class DecisionEngine:
         confidence_score: float,
         is_suppressed: bool,
         ctx: RuleContext,
-        suppress_reason: Optional[str] = None,
+        suppress_reason: str | None = None,
     ) -> Decision:
         """生成处置决策。
 
@@ -81,9 +79,7 @@ class DecisionEngine:
         if self._auto_remediable(alert, severity_after, confidence_score, ctx):
             return Decision(
                 action=DenoiseActionEnum.AUTO_REMEDIATED,
-                reason=(
-                    "低危+高置信度+非核心时段+资产非关键，满足自动化条件"
-                ),
+                reason=("低危+高置信度+非核心时段+资产非关键，满足自动化条件"),
                 confidence_score=confidence_score,
                 suggested_actions=[
                     "封禁源 IP",
@@ -92,9 +88,10 @@ class DecisionEngine:
                 ],
             )
 
+        sev_val = severity_after.value if hasattr(severity_after, "value") else str(severity_after)
         return Decision(
             action=DenoiseActionEnum.QUEUED,
-            reason=f"{severity_after.value} 严重级，进入人工审批队列",
+            reason=f"{sev_val} 严重级，进入人工审批队列",
             confidence_score=confidence_score,
             suggested_actions=["审批封禁", "审批禁用账号", "审批结束进程"],
         )

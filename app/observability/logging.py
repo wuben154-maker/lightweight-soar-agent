@@ -7,6 +7,7 @@
 - 生产环境（APP_ENV=production）仅输出到 stdout
 - 开发环境同时输出到 /var/log/soar-agent/app.log（每日轮转，保留7天）
 """
+
 from __future__ import annotations
 
 import json
@@ -18,10 +19,29 @@ from datetime import datetime, timezone
 from typing import Any
 
 _RESERVED = {
-    "args", "asctime", "created", "exc_info", "exc_text", "filename",
-    "funcName", "levelname", "levelno", "lineno", "message", "module",
-    "msecs", "msg", "name", "pathname", "process", "processName",
-    "relativeCreated", "stack_info", "thread", "threadName", "taskName",
+    "args",
+    "asctime",
+    "created",
+    "exc_info",
+    "exc_text",
+    "filename",
+    "funcName",
+    "levelname",
+    "levelno",
+    "lineno",
+    "message",
+    "module",
+    "msecs",
+    "msg",
+    "name",
+    "pathname",
+    "process",
+    "processName",
+    "relativeCreated",
+    "stack_info",
+    "thread",
+    "threadName",
+    "taskName",
 }
 
 _EXPLICIT_FIELDS = ("trace_id", "span_id", "user_id", "alert_id", "duration_ms")
@@ -47,7 +67,8 @@ class JsonFormatter(logging.Formatter):
             payload.setdefault("error", record.getMessage())
 
         extra = {
-            k: v for k, v in record.__dict__.items()
+            k: v
+            for k, v in record.__dict__.items()
             if k not in _RESERVED and k not in _EXPLICIT_FIELDS and not k.startswith("_")
         }
         if extra:
@@ -97,7 +118,11 @@ def configure_logging(
         try:
             os.makedirs(os.path.dirname(file_path), exist_ok=True)
             fh = logging.handlers.TimedRotatingFileHandler(
-                file_path, when="midnight", backupCount=7, encoding="utf-8", utc=True,
+                file_path,
+                when="midnight",
+                backupCount=7,
+                encoding="utf-8",
+                utc=True,
             )
             fh.setFormatter(formatter)
             root.addHandler(fh)

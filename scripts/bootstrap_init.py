@@ -3,6 +3,7 @@
 【部署Agent·部署与运维】
 供 scripts/init.sh 在部署时调用；与 app/main.py lifespan 行为一致。
 """
+
 from __future__ import annotations
 
 import logging

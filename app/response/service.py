@@ -15,6 +15,7 @@ from typing import Any
 
 from app.audit.schemas import AuditActionType
 from app.audit.service import AuditService, AuditWriteError
+from core.models import SeverityEnum
 from executors.base import (
     Action,
     ExecutionResult,
@@ -23,7 +24,6 @@ from executors.base import (
 )
 from executors.registry import ExecutorRegistry
 
-from core.models import SeverityEnum
 from .approval_service import ApprovalService
 from .dry_run import DryRunManager
 from .impact_checker import ImpactChecker
@@ -186,8 +186,11 @@ class ResponseService:
             # 审计写入失败：回滚已执行的动作以保持一致性
             try:
                 await executor.rollback(result.execution_id)
-            except Exception:  # noqa: BLE001,S110
-                pass
+            except Exception as rollback_err:  # noqa: BLE001
+                import logging
+
+                logger = logging.getLogger(__name__)
+                logger.warning("rollback_failed_after_audit_error: %s", rollback_err)
             return {"status": "blocked", "reason": f"audit_write_failed_post_exec: {e}"}
 
         # 登记自动回滚候选
@@ -218,5 +221,5 @@ def _record_metric(action: Action, result: ExecutionResult) -> None:
             }
             is_success = 1 if result.status == ExecutionStatus.SUCCESS else 0
             metrics.remediation_success_rate.labels(**labels).set(is_success)  # type: ignore[attr-defined]
-    except Exception:  # noqa: BLE001,S110
-        pass
+    except (ImportError, AttributeError, TypeError):
+        pass  # metrics failure is non-fatal

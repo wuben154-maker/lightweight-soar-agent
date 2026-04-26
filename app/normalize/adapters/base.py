@@ -6,10 +6,11 @@ expected by the standard parsers. Adapters are strictly key-renaming
 plus lightweight value massaging — they never raise, and always log
 unmapped fields so that coverage gaps are visible.
 """
+
 from __future__ import annotations
 
 import abc
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar
 
 
 class BaseAdapter(abc.ABC):

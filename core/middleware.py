@@ -7,6 +7,7 @@
 - HTTPSRedirectMiddleware：生产环境非 HTTPS 强制跳转
 - ExceptionHandlingMiddleware：统一错误响应 {code,msg,data,trace_id}，不暴露堆栈
 """
+
 from __future__ import annotations
 
 import os
@@ -90,9 +91,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         except SOARException as exc:
             if rate_limit_hits_total is not None:
                 try:
-                    rate_limit_hits_total.labels(
-                        scope="login" if is_login else "global"
-                    ).inc()
+                    rate_limit_hits_total.labels(scope="login" if is_login else "global").inc()
                 except Exception:  # noqa: BLE001
                     pass
             return _soar_error_response(exc, request)

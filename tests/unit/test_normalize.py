@@ -1,4 +1,5 @@
 """Unit tests for the normalization layer (采集Agent)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -111,8 +112,8 @@ def test_edr_parser_normal_payload() -> None:
     assert parser.can_parse(payload)
     res = parser.parse(payload, source="test", raw_payload=payload)
     assert res.ok
-    assert res.alert.device_type is DeviceType.EDR
-    assert res.alert.severity is Severity.HIGH
+    assert res.alert.device_type == DeviceType.EDR
+    assert res.alert.severity == Severity.HIGH
     assert res.alert.original_alert_id == "EDR-1"
 
 
@@ -149,7 +150,7 @@ def test_windows_event_parser_4625() -> None:
     assert res.alert.username == "admin"
     assert res.alert.src_ip == "10.0.0.9"
     assert res.alert.threat_category == "authentication"
-    assert res.alert.severity is Severity.MEDIUM
+    assert res.alert.severity == Severity.MEDIUM
 
 
 def test_windows_event_parser_unsupported_id_marks_failed() -> None:
@@ -173,8 +174,8 @@ def test_normalize_service_end_to_end_mde() -> None:
     res = svc.normalize(raw, source="mde-webhook")
     assert res.ok
     assert res.alert.vendor == "Microsoft Defender for Endpoint"
-    assert res.alert.device_type is DeviceType.EDR
-    assert res.alert.severity is Severity.CRITICAL
+    assert res.alert.device_type == DeviceType.EDR
+    assert res.alert.severity == Severity.CRITICAL
     assert res.alert.threat_category == "Ransomware"
 
 
@@ -195,7 +196,7 @@ def test_normalize_service_end_to_end_fortigate() -> None:
     }
     res = svc.normalize(raw, source="fg-syslog")
     assert res.ok
-    assert res.alert.device_type is DeviceType.FIREWALL
+    assert res.alert.device_type == DeviceType.FIREWALL
     assert res.alert.src_ip == "10.0.0.1"
     assert res.alert.action == "blocked"
 
@@ -212,11 +213,14 @@ def test_normalize_service_completeness_on_minimal_payload() -> None:
     raw = {"event_id": "4624", "TimeCreated": "2026-04-24T10:00:00Z"}
     res = svc.normalize(raw, source="wef")
     report = check_completeness(res.alert)
-    assert report["present"] >= 5  # alert_id/source/device_type/vendor/timestamp/severity/raw_payload
+    assert (
+        report["present"] >= 5
+    )  # alert_id/source/device_type/vendor/timestamp/severity/raw_payload
 
 
 def test_normalize_service_preserves_ingest_alert_id() -> None:
     import uuid
+
     svc = NormalizeService()
     fixed_id = uuid.uuid4()
     record = {
@@ -279,8 +283,8 @@ def test_severity_coerce_matrix(value, expected) -> None:
         ("2026-04-24T10:00:00Z", True),
         ("2026-04-24T10:00:00+00:00", True),
         ("2026-04-24T18:00:00+08:00", True),
-        (1745490000, True),      # epoch seconds
-        (1745490000000, True),   # epoch ms
+        (1745490000, True),  # epoch seconds
+        (1745490000000, True),  # epoch ms
         (1745490000.5, True),
         ("2026/04/24", False),
         ("not a date", False),
@@ -350,6 +354,7 @@ def test_normalized_alert_timestamp_naive_is_coerced_utc() -> None:
 
 def test_normalized_alert_timestamp_nonutc_converted() -> None:
     from datetime import timedelta
+
     aware = datetime(2026, 4, 24, 18, 0, 0, tzinfo=timezone(timedelta(hours=8)))
     a = NormalizedAlert(source="t", timestamp=aware)
     assert a.timestamp.tzinfo is timezone.utc
@@ -359,11 +364,14 @@ def test_normalized_alert_timestamp_nonutc_converted() -> None:
 def test_check_completeness_all_core_fields_present() -> None:
     a = NormalizedAlert(
         alert_id="a1",
-        source_type="EDR",
+        source="EDR",
+        device_type=DeviceType.EDR,
         vendor="v",
-        occurred_at=datetime.now(timezone.utc),
+        original_alert_id="orig-1",
+        timestamp=datetime.now(timezone.utc),
+        trace_id="trace-123",
         threat_category="malware",
-        severity=SeverityEnum.HIGH,
+        severity=Severity.HIGH,
         raw_payload={"k": 1},
     )
     r = check_completeness(a)
@@ -373,7 +381,7 @@ def test_check_completeness_all_core_fields_present() -> None:
 
 
 def test_check_completeness_below_threshold() -> None:
-    a = NormalizedAlert(alert_id="a1", source_type="s", occurred_at=datetime.now(timezone.utc))
+    a = NormalizedAlert(alert_id="a1", source="s", timestamp=datetime.now(timezone.utc))
     r = check_completeness(a)
     # alert_id/source_type/occurred_at present; many others missing
     assert r["meets_threshold"] is False
@@ -515,11 +523,11 @@ def test_normalize_service_parser_priority_winevent_beats_edr() -> None:
     raw = {
         "EventID": "4688",
         "TimeCreated": "2026-04-24T10:00:00Z",
-        "NewProcessName": "cmd.exe",   # would also match EDR hints
+        "NewProcessName": "cmd.exe",  # would also match EDR hints
         "CommandLine": "cmd /c x",
     }
     res = svc.normalize(raw, source="wef")
-    assert res.alert.device_type is DeviceType.WINDOWS_EVENT
+    assert res.alert.device_type == DeviceType.WINDOWS_EVENT
 
 
 def test_normalize_service_register_custom_adapter() -> None:
@@ -586,8 +594,11 @@ def test_normalize_service_sink_failure_does_not_raise() -> None:
     svc = NormalizeService(sink=sink)
     record = {
         "source": "mde",
-        "raw_payload": {"alertId": "x", "machineId": "h",
-                        "alertCreationTime": "2026-04-24T08:00:00Z"},
+        "raw_payload": {
+            "alertId": "x",
+            "machineId": "h",
+            "alertCreationTime": "2026-04-24T08:00:00Z",
+        },
     }
     # Must not propagate even though sink raises.
     alert = asyncio.run(svc.handle(record))
@@ -596,6 +607,7 @@ def test_normalize_service_sink_failure_does_not_raise() -> None:
 
 def test_passthrough_adapter_preserves_canonical_payload() -> None:
     from app.normalize.adapters.base import PassThroughAdapter
+
     a = PassThroughAdapter()
     raw = {"alert_id": "X", "severity": "High", "timestamp": "2026-04-24T10:00:00Z"}
     out = a.adapt(raw)

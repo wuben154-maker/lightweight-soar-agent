@@ -1,0 +1,1618 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lightweight SOAR Agent API",
+    "description": "轻量化 SOAR (Security Orchestration, Automation and Response) 平台 API\n\n## 认证\n所有接口（除 /health、/ready、/metrics、/api/v1/auth/login 外）需要 Bearer Token 认证。\n\n获取 Token：\n```bash\ncurl -X POST http://localhost:8000/api/v1/auth/login \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"username\": \"admin\", \"password\": \"your_password\"}'\n```\n\n使用 Token：\n```bash\ncurl http://localhost:8000/api/v1/alerts \\\n  -H \"Authorization: Bearer <token>\"\n```\n\n## 通用响应格式\n```json\n{\n  \"code\": 200,\n  \"msg\": \"success\",\n  \"data\": {...},\n  \"trace_id\": \"uuid\"\n}\n```\n\n## 错误码\n| code | 说明 |\n|------|------|\n| 0 | 成功 |\n| 100001 | 参数校验失败 |\n| 100002 | 资源不存在 |\n| 110001 | 认证失败 |\n| 110002 | 权限不足 |\n| 100004 | 限流 |\n",
+    "version": "1.0.0",
+    "contact": {
+      "name": "SOAR Support",
+      "email": "support@soar.example.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "本地开发环境"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["健康检查"],
+        "summary": "存活检查",
+        "description": "Kubernetes liveness probe 接口，确认服务进程存活。",
+        "operationId": "health_check",
+        "responses": {
+          "200": {
+            "description": "服务存活",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {"type": "string", "example": "ok"},
+                    "timestamp": {"type": "string", "format": "date-time"},
+                    "version": {"type": "string", "example": "1.0.0"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": ["健康检查"],
+        "summary": "就绪检查",
+        "description": "Kubernetes readiness probe 接口，验证数据库、规则引擎等依赖就绪。",
+        "operationId": "readiness_check",
+        "responses": {
+          "200": {
+            "description": "服务就绪",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {"type": "string", "example": "ready"},
+                    "checks": {
+                      "type": "object",
+                      "properties": {
+                        "database": {"type": "object"},
+                        "rule_engine": {"type": "object"},
+                        "disk_space": {"type": "object"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务未就绪"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": ["健康检查"],
+        "summary": "Prometheus 指标",
+        "description": "Prometheus 格式的 metrics 端点。",
+        "operationId": "prometheus_metrics",
+        "responses": {
+          "200": {
+            "description": "Prometheus metrics",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "example": "# HELP soar_up 1 if the service is up\n# TYPE soar_up gauge\nsoar_up 1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "用户登录",
+        "description": "使用用户名密码登录，获取 JWT Token。",
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "username": "admin",
+                "password": "admin123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                },
+                "example": {
+                  "code": 200,
+                  "msg": "success",
+                  "data": {
+                    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "token_type": "bearer",
+                    "expires_in": 86400
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "认证失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "注销登录",
+        "description": "使当前 Token 失效。",
+        "operationId": "logout",
+        "security": [{"HTTPBearer": []}],
+        "responses": {
+          "200": {
+            "description": "注销成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "刷新 Token",
+        "description": "使用 refresh_token 获取新的 access_token。",
+        "operationId": "refresh_token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "刷新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": ["认证"],
+        "summary": "获取当前用户信息",
+        "operationId": "get_current_user",
+        "security": [{"HTTPBearer": []}],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "tags": ["用户管理"],
+        "summary": "获取用户列表",
+        "operationId": "list_users",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"}
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/UserInfo"}
+                    },
+                    "total": {"type": "integer"},
+                    "page": {"type": "integer"},
+                    "page_size": {"type": "integer"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["用户管理"],
+        "summary": "创建用户",
+        "description": "创建新用户（仅 admin 可操作）。",
+        "operationId": "create_user",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "tags": ["告警"],
+        "summary": "获取告警列表",
+        "description": "查询归一化后的告警列表，支持分页和多种过滤条件。",
+        "operationId": "list_alerts",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {
+            "name": "severity",
+            "in": "query",
+            "description": "严重级别过滤",
+            "schema": {
+              "type": "string",
+              "enum": ["Critical", "High", "Medium", "Low", "Info"]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "数据源",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "disposition",
+            "in": "query",
+            "description": "处置状态",
+            "schema": {
+              "type": "string",
+              "enum": ["suppressed", "queued", "escalated", "auto_remediated"]
+            }
+          },
+          {
+            "name": "start_ts",
+            "in": "query",
+            "description": "开始时间戳（秒）",
+            "schema": {"type": "integer"}
+          },
+          {
+            "name": "end_ts",
+            "in": "query",
+            "description": "结束时间戳（秒）",
+            "schema": {"type": "integer"}
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "全文搜索关键词",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "排序字段",
+            "schema": {
+              "type": "string",
+              "enum": ["timestamp", "severity", "confidence"],
+              "default": "timestamp"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "排序方向",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"],
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/{alert_id}": {
+      "get": {
+        "tags": ["告警"],
+        "summary": "获取告警详情",
+        "description": "根据告警 ID 获取完整告警信息，包括原始负载、降噪判定依据等。",
+        "operationId": "get_alert",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "description": "告警 ID (UUID)",
+            "schema": {"type": "string", "format": "uuid"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDetailResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "告警不存在"
+          }
+        }
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "tags": ["事件"],
+        "summary": "获取事件列表",
+        "description": "查询关联生成的安全事件列表。",
+        "operationId": "list_incidents",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {
+            "name": "status",
+            "in": "query",
+            "description": "事件状态",
+            "schema": {
+              "type": "string",
+              "enum": ["open", "investigating", "resolved", "closed"]
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "description": "严重级别",
+            "schema": {
+              "type": "string",
+              "enum": ["Critical", "High", "Medium", "Low"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}": {
+      "get": {
+        "tags": ["事件"],
+        "summary": "获取事件详情",
+        "description": "获取安全事件的完整信息，包括关联的告警列表、攻击链等。",
+        "operationId": "get_incident",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "description": "事件 ID (UUID)",
+            "schema": {"type": "string", "format": "uuid"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetailResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "事件不存在"
+          }
+        }
+      }
+    },
+    "/api/v1/approvals": {
+      "get": {
+        "tags": ["审批"],
+        "summary": "获取审批任务列表",
+        "description": "查询待审批、已审批的处置审批任务。",
+        "operationId": "list_approvals",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {
+            "name": "status",
+            "in": "query",
+            "description": "审批状态",
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "approved", "rejected", "expired"],
+              "default": "pending"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/approvals/decide": {
+      "post": {
+        "tags": ["审批"],
+        "summary": "审批决策",
+        "description": "对处置任务进行审批（批准/拒绝）。仅 admin 可操作。",
+        "operationId": "approval_decision",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionRequest"
+              },
+              "example": {
+                "ids": ["apt-1", "apt-2"],
+                "decision": "approved",
+                "comment": "确认为真实攻击，执行封禁"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "决策成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalDecisionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "权限不足"
+          }
+        }
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "tags": ["审计"],
+        "summary": "查询审计日志",
+        "description": "分页查询审计日志记录。",
+        "operationId": "list_audit_logs",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {"type": "integer", "minimum": 1, "maximum": 500, "default": 50}
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "description": "操作类型",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "result",
+            "in": "query",
+            "description": "操作结果",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "start_ts",
+            "in": "query",
+            "description": "开始时间戳",
+            "schema": {"type": "integer"}
+          },
+          {
+            "name": "end_ts",
+            "in": "query",
+            "description": "结束时间戳",
+            "schema": {"type": "integer"}
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "搜索关键词",
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/export": {
+      "get": {
+        "tags": ["审计"],
+        "summary": "导出审计日志",
+        "description": "导出审计日志为 CSV 或 JSON 格式。",
+        "operationId": "export_audit_logs",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "description": "导出格式",
+            "schema": {"type": "string", "enum": ["csv", "json"], "default": "csv"}
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "start_ts",
+            "in": "query",
+            "schema": {"type": "integer"}
+          },
+          {
+            "name": "end_ts",
+            "in": "query",
+            "schema": {"type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "文件下载",
+            "content": {
+              "text/csv": {
+                "schema": {"type": "string"}
+              },
+              "application/json": {
+                "schema": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connectors": {
+      "get": {
+        "tags": ["连接器"],
+        "summary": "获取连接器列表",
+        "description": "查询所有配置的告警连接器状态。",
+        "operationId": "list_connectors",
+        "security": [{"HTTPBearer": []}],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "tags": ["看板"],
+        "summary": "获取概览指标",
+        "description": "获取告警统计、处置率、待审批数等核心指标。",
+        "operationId": "dashboard_summary",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "description": "统计时间窗口",
+            "schema": {"type": "string", "enum": ["24h", "7d", "30d"], "default": "24h"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/top-categories": {
+      "get": {
+        "tags": ["看板"],
+        "summary": "获取热门告警类别",
+        "description": "获取最近热门攻击类别 Top N。",
+        "operationId": "dashboard_top_categories",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "schema": {"type": "string", "enum": ["24h", "7d"], "default": "24h"}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopCategoriesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/trend": {
+      "get": {
+        "tags": ["看板"],
+        "summary": "获取告警趋势",
+        "description": "获取告警数量随时间变化的数据点。",
+        "operationId": "dashboard_trend",
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "description": "统计小时数",
+            "schema": {"type": "integer", "minimum": 1, "maximum": 168, "default": 24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/webhook/{source}": {
+      "post": {
+        "tags": ["采集"],
+        "summary": "Webhook 告警接收",
+        "description": "接收第三方告警源的 Webhook 推送。",
+        "operationId": "webhook_ingest",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "description": "数据源标识",
+            "schema": {"type": "string", "example": "mde"}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"type": "object"},
+              "example": {
+                "alertId": "da637370718981685665_2007986469",
+                "severity": "High",
+                "title": "Suspicious process detected",
+                "timestamp": "2026-04-25T10:30:00Z",
+                "src_ip": "192.168.1.100",
+                "hostname": "WORKSTATION-001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "告警已接收",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {"type": "integer", "example": 200},
+                    "msg": {"type": "string", "example": "success"},
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {"type": "string"},
+                        "alert_id": {"type": "string"},
+                        "received_at": {"type": "string"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload 超过 1MB 限制"
+          }
+        }
+      }
+    },
+    "/api/v1/config-wizard/state": {
+      "get": {
+        "tags": ["配置向导"],
+        "summary": "获取向导状态",
+        "description": "获取首次部署配置向导的当前状态。",
+        "operationId": "get_wizard_state",
+        "security": [{"HTTPBearer": []}],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WizardStateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/config-wizard/step/data-sources": {
+      "post": {
+        "tags": ["配置向导"],
+        "summary": "配置数据源",
+        "description": "配置告警数据源（连接器）。",
+        "operationId": "set_data_sources",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {"$ref": "#/components/schemas/DataSourceConfig"}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "配置成功"
+          }
+        }
+      }
+    },
+    "/api/v1/config-wizard/step/denoise-rules": {
+      "post": {
+        "tags": ["配置向导"],
+        "summary": "配置降噪规则",
+        "description": "配置告警降噪规则。",
+        "operationId": "set_denoise_rules",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {"$ref": "#/components/schemas/DenoiseRuleConfig"}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "配置成功"
+          }
+        }
+      }
+    },
+    "/api/v1/config-wizard/step/notifications": {
+      "post": {
+        "tags": ["配置向导"],
+        "summary": "配置通知渠道",
+        "description": "配置邮件、企微等通知渠道。",
+        "operationId": "set_notifications",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {"$ref": "#/components/schemas/NotificationConfig"}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "配置成功"
+          }
+        }
+      }
+    },
+    "/api/v1/config-wizard/step/thresholds": {
+      "post": {
+        "tags": ["配置向导"],
+        "summary": "配置审批阈值",
+        "description": "配置自动化处置的审批阈值。",
+        "operationId": "set_thresholds",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ThresholdsConfig"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "配置成功"
+          }
+        }
+      }
+    },
+    "/api/v1/config-wizard/finish": {
+      "post": {
+        "tags": ["配置向导"],
+        "summary": "完成配置向导",
+        "description": "标记首次部署配置完成。",
+        "operationId": "finish_wizard",
+        "security": [{"HTTPBearer": []}],
+        "responses": {
+          "200": {
+            "description": "完成成功"
+          }
+        }
+      }
+    },
+    "/api/v1/debug/mappings": {
+      "get": {
+        "tags": ["调试工具"],
+        "summary": "获取字段映射列表",
+        "description": "获取所有已配置的字段映射规则（仅 admin）。",
+        "operationId": "list_mappings",
+        "security": [{"HTTPBearer": []}],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {"type": "object"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debug/field-mapping": {
+      "post": {
+        "tags": ["调试工具"],
+        "summary": "测试字段映射",
+        "description": "输入数据源和原始负载，返回解析后的标准化字段（仅 admin）。",
+        "operationId": "test_field_mapping",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldMappingTestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debug/replay": {
+      "post": {
+        "tags": ["调试工具"],
+        "summary": "降噪流程重放",
+        "description": "模拟告警通过降噪流水线的完整过程（仅 admin）。",
+        "operationId": "replay_denoise",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debug/rule-test": {
+      "post": {
+        "tags": ["调试工具"],
+        "summary": "规则测试",
+        "description": "对样本数据测试降噪规则表达式（仅 admin）。",
+        "operationId": "test_rules",
+        "security": [{"HTTPBearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleTestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {"type": "object"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debug/sample-payloads": {
+      "get": {
+        "tags": ["调试工具"],
+        "summary": "获取样本负载",
+        "description": "获取用于调试的样例原始告警负载（仅 admin）。",
+        "operationId": "get_sample_payloads",
+        "security": [{"HTTPBearer": []}],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {"type": "object"}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT Bearer Token 认证"
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": {"type": "integer", "minimum": 1, "default": 1}
+      },
+      "PageSize": {
+        "name": "page_size",
+        "in": "query",
+        "schema": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50}
+      }
+    },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": {"type": "string", "minLength": 1, "maxLength": 128},
+          "password": {"type": "string", "minLength": 1, "maxLength": 256}
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer", "example": 200},
+          "msg": {"type": "string", "example": "success"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "access_token": {"type": "string"},
+              "token_type": {"type": "string", "example": "bearer"},
+              "expires_in": {"type": "integer", "example": 86400}
+            }
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refresh_token"],
+        "properties": {
+          "refresh_token": {"type": "string"}
+        }
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "access_token": {"type": "string"},
+              "token_type": {"type": "string"},
+              "expires_in": {"type": "integer"}
+            }
+          }
+        }
+      },
+      "UserInfo": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "username": {"type": "string"},
+          "email": {"type": "string", "nullable": true},
+          "role": {"type": "string", "enum": ["admin", "analyst"]},
+          "enabled": {"type": "boolean"}
+        }
+      },
+      "CreateUserRequest": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "minLength": 3,
+            "maxLength": 128
+          },
+          "password": {"type": "string", "minLength": 8, "maxLength": 256},
+          "email": {"type": "string", "maxLength": 255, "nullable": true},
+          "role": {"type": "string", "enum": ["admin", "analyst"], "default": "analyst"}
+        }
+      },
+      "AlertListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "msg": {"type": "string"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type": "string"},
+                    "source": {"type": "string"},
+                    "device_type": {"type": "string"},
+                    "vendor": {"type": "string"},
+                    "timestamp": {"type": "string"},
+                    "hostname": {"type": "string", "nullable": true},
+                    "username": {"type": "string", "nullable": true},
+                    "src_ip": {"type": "string", "nullable": true},
+                    "dst_ip": {"type": "string", "nullable": true},
+                    "threat_category": {"type": "string"},
+                    "severity": {"type": "string"},
+                    "rule_name": {"type": "string"},
+                    "confidence": {"type": "number"},
+                    "disposition": {"type": "string"}
+                  }
+                }
+              },
+              "total": {"type": "integer"},
+              "page": {"type": "integer"},
+              "page_size": {"type": "integer"}
+            }
+          }
+        }
+      },
+      "AlertDetailResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string"},
+              "source": {"type": "string"},
+              "device_type": {"type": "string"},
+              "vendor": {"type": "string"},
+              "original_alert_id": {"type": "string"},
+              "timestamp": {"type": "string"},
+              "hostname": {"type": "string", "nullable": true},
+              "username": {"type": "string", "nullable": true},
+              "src_ip": {"type": "string", "nullable": true},
+              "threat_category": {"type": "string"},
+              "severity": {"type": "string"},
+              "rule_name": {"type": "string"},
+              "attack_stage": {"type": "string", "nullable": true},
+              "confidence": {"type": "number"},
+              "dedupe_key": {"type": "string"},
+              "correlation_key": {"type": "string"},
+              "disposition": {"type": "string"},
+              "matched_rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "rule_id": {"type": "string"},
+                    "rule_name": {"type": "string"},
+                    "confidence": {"type": "number"}
+                  }
+                }
+              },
+              "raw_payload": {"type": "object"},
+              "related_incident_id": {"type": "string", "nullable": true},
+              "suggested_actions": {
+                "type": "array",
+                "items": {"type": "object"}
+              }
+            }
+          }
+        }
+      },
+      "IncidentListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type": "string"},
+                    "severity": {"type": "string"},
+                    "status": {"type": "string"},
+                    "alert_count": {"type": "integer"},
+                    "attack_chain": {"type": "array", "items": {"type": "string"}},
+                    "first_seen": {"type": "string"},
+                    "last_seen": {"type": "string"},
+                    "confidence_score": {"type": "number"},
+                    "assignee": {"type": "string", "nullable": true}
+                  }
+                }
+              },
+              "total": {"type": "integer"},
+              "page": {"type": "integer"},
+              "page_size": {"type": "integer"}
+            }
+          }
+        }
+      },
+      "IncidentDetailResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string"},
+              "correlation_key": {"type": "string"},
+              "severity": {"type": "string"},
+              "status": {"type": "string"},
+              "attack_chain": {"type": "array"},
+              "related_alert_ids": {"type": "array", "items": {"type": "string"}},
+              "alert_count": {"type": "integer"},
+              "confidence_score": {"type": "number"},
+              "first_seen": {"type": "string"},
+              "last_seen": {"type": "string"},
+              "assignee": {"type": "string", "nullable": true},
+              "suggested_actions": {"type": "array"},
+              "pending_approvals": {"type": "array"},
+              "execution_history": {"type": "array"}
+            }
+          }
+        }
+      },
+      "ApprovalListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type": "string"},
+                    "incident_id": {"type": "string"},
+                    "action_type": {"type": "string"},
+                    "target": {"type": "string"},
+                    "severity": {"type": "string"},
+                    "risk_level": {"type": "string"},
+                    "status": {"type": "string"},
+                    "requester": {"type": "string"},
+                    "created_at": {"type": "string"},
+                    "timeout_at": {"type": "string"}
+                  }
+                }
+              },
+              "total": {"type": "integer"},
+              "page": {"type": "integer"},
+              "page_size": {"type": "integer"}
+            }
+          }
+        }
+      },
+      "ApprovalDecisionRequest": {
+        "type": "object",
+        "required": ["ids", "decision"],
+        "properties": {
+          "ids": {"type": "array", "items": {"type": "string"}},
+          "decision": {"type": "string", "enum": ["approved", "rejected"]},
+          "comment": {"type": "string", "default": ""}
+        }
+      },
+      "ApprovalDecisionResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "total": {"type": "integer"},
+              "succeeded": {"type": "integer"},
+              "failed": {"type": "integer"},
+              "results": {"type": "array"}
+            }
+          }
+        }
+      },
+      "AuditLogListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type": "string"},
+                    "action_type": {"type": "string"},
+                    "target_type": {"type": "string"},
+                    "target_id": {"type": "string"},
+                    "requester": {"type": "string"},
+                    "approver": {"type": "string", "nullable": true},
+                    "execution_result": {"type": "string"},
+                    "trace_id": {"type": "string"},
+                    "ip_address": {"type": "string"},
+                    "timestamp": {"type": "string"}
+                  }
+                }
+              },
+              "total": {"type": "integer"},
+              "page": {"type": "integer"},
+              "page_size": {"type": "integer"}
+            }
+          }
+        }
+      },
+      "ConnectorListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source_name": {"type": "string"},
+                    "source_type": {"type": "string"},
+                    "status": {"type": "string"},
+                    "last_received_at": {"type": "string", "nullable": true},
+                    "alert_count_24h": {"type": "integer"},
+                    "error_message": {"type": "string", "nullable": true}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "DashboardSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "window": {"type": "string"},
+              "total_alerts": {"type": "integer"},
+              "retained_alerts": {"type": "integer"},
+              "suppression_rate": {"type": "number"},
+              "auto_remediation_rate": {"type": "number"},
+              "pending_approvals": {"type": "integer"},
+              "open_incidents": {"type": "integer"},
+              "critical_incidents": {"type": "integer"},
+              "ingestion_latency_p95_ms": {"type": "number"},
+              "denoise_duration_p95_ms": {"type": "number"},
+              "execution_success_rate": {"type": "number"}
+            }
+          }
+        }
+      },
+      "TopCategoriesResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "window": {"type": "string"},
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "category": {"type": "string"},
+                    "count": {"type": "integer"},
+                    "severity_mix": {"type": "object"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "TrendResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "timestamp": {"type": "string"},
+                    "count": {"type": "integer"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "WizardStateResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "finished": {"type": "boolean"},
+              "completed_steps": {"type": "array", "items": {"type": "string"}},
+              "current_step": {"type": "string"}
+            }
+          }
+        }
+      },
+      "DataSourceConfig": {
+        "type": "object",
+        "required": ["name", "type", "endpoint"],
+        "properties": {
+          "name": {"type": "string"},
+          "type": {"type": "string", "enum": ["webhook", "syslog"]},
+          "endpoint": {"type": "string"},
+          "token": {"type": "string", "nullable": true},
+          "enabled": {"type": "boolean", "default": true}
+        }
+      },
+      "DenoiseRuleConfig": {
+        "type": "object",
+        "required": ["name", "expression"],
+        "properties": {
+          "name": {"type": "string"},
+          "expression": {"type": "string"},
+          "action": {"type": "string", "enum": ["suppress", "promote", "route"], "default": "suppress"},
+          "confidence": {"type": "number", "default": 0.8},
+          "enabled": {"type": "boolean", "default": true}
+        }
+      },
+      "NotificationConfig": {
+        "type": "object",
+        "required": ["name", "type", "target"],
+        "properties": {
+          "name": {"type": "string"},
+          "type": {"type": "string", "enum": ["email", "wechat", "webhook"]},
+          "target": {"type": "string"},
+          "severity_min": {"type": "string", "default": "medium"}
+        }
+      },
+      "ThresholdsConfig": {
+        "type": "object",
+        "properties": {
+          "auto_threshold": {"type": "number", "default": 0.85},
+          "approve_severity": {"type": "array", "items": {"type": "string"}}
+        }
+      },
+      "FieldMappingTestRequest": {
+        "type": "object",
+        "required": ["source", "raw"],
+        "properties": {
+          "source": {"type": "string"},
+          "raw": {"type": "object"}
+        }
+      },
+      "ReplayRequest": {
+        "type": "object",
+        "required": ["alert"],
+        "properties": {
+          "alert": {"type": "object"},
+          "rules": {"type": "array", "items": {"type": "object"}, "nullable": true}
+        }
+      },
+      "RuleTestRequest": {
+        "type": "object",
+        "required": ["rule", "samples"],
+        "properties": {
+          "rule": {"type": "object"},
+          "samples": {"type": "array", "items": {"type": "object"}}
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer", "example": 110001},
+          "msg": {"type": "string", "example": "认证失败"},
+          "data": {"type": "object", "nullable": true}
+        }
+      },
+      "SuccessResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer", "example": 200},
+          "msg": {"type": "string", "example": "success"}
+        }
+      }
+    }
+  },
+  "tags": [
+    {"name": "健康检查", "description": "存活检查、就绪检查、Prometheus 指标"},
+    {"name": "认证", "description": "登录、注销、Token 刷新"},
+    {"name": "用户管理", "description": "用户 CRUD（仅 admin）"},
+    {"name": "告警", "description": "告警查询与详情"},
+    {"name": "事件", "description": "安全事件查询与详情"},
+    {"name": "审批", "description": "处置审批任务管理"},
+    {"name": "审计", "description": "审计日志查询与导出"},
+    {"name": "连接器", "description": "告警数据源连接器管理"},
+    {"name": "看板", "description": "统计指标与趋势"},
+    {"name": "采集", "description": "告警采集接口"},
+    {"name": "配置向导", "description": "首次部署配置流程"},
+    {"name": "调试工具", "description": "字段映射、降噪重放、规则测试（仅 admin）"}
+  ]
+}

@@ -12,13 +12,11 @@ import hashlib
 from datetime import timedelta
 from typing import Any
 
-from core.models import NormalizedAlert
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
+from core.models import NormalizedAlert
 
 
-def compute_aggregation_key(
-    alert: NormalizedAlert, window_minutes: int = 15
-) -> str:
+def compute_aggregation_key(alert: NormalizedAlert, window_minutes: int = 15) -> str:
     """主机/用户 + 攻击阶段 + 时间窗。"""
     ts = alert.occurred_at
     bucket_minute = (ts.minute // window_minutes) * window_minutes

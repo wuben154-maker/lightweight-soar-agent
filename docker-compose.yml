@@ -1,10 +1,16 @@
+# =============================================================================
 # 轻量化SOAR+安全告警降噪Agent V1 - 生产编排
 # 【部署Agent·部署与运维】
-# 基线：单实例 app + db + syslog；APScheduler 归档/分区任务折入 app 生命周期
+# 基线：单实例 app + db + syslog
 # 使用：cp .env.example .env && docker-compose up -d
+# =============================================================================
+
 name: soar-agent
 
 services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 14 数据库
+  # ---------------------------------------------------------------------------
   db:
     image: postgres:14-alpine
     container_name: soar-db
@@ -14,9 +20,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-soar}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
       TZ: ${TZ:-Asia/Shanghai}
+      PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ./deploy/postgres/security.sql:/docker-entrypoint-initdb.d/20-security.sql:ro
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -25,72 +33,219 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+      start_interval: 5s
     networks: [soarnet]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
 
+  # ---------------------------------------------------------------------------
+  # FastAPI 应用（主服务）
+  # ---------------------------------------------------------------------------
   app:
     image: soar-agent:${APP_VERSION:-v1}
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-v1}
     container_name: soar-app
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-soar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soar}
-      ENABLE_SCHEDULER: "true"
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-soar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soar}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      POSTGRES_HOST: db
+      TZ: ${TZ:-Asia/Shanghai}
+      ENABLE_SCHEDULER: "${ENABLE_SCHEDULER:-true}"
+      # 保留策略
+      RETENTION_RAW_ALERTS_DAYS: "${RETENTION_RAW_ALERTS_DAYS:-30}"
+      RETENTION_NORMALIZED_ALERTS_DAYS: "${RETENTION_NORMALIZED_ALERTS_DAYS:-30}"
+      RETENTION_SECURITY_INCIDENTS_DAYS: "${RETENTION_SECURITY_INCIDENTS_DAYS:-90}"
+      RETENTION_AUDIT_LOG_DAYS: "${RETENTION_AUDIT_LOG_DAYS:-365}"
+      # 分区管理
+      PARTITION_PARENT_TABLES: "${PARTITION_PARENT_TABLES:-raw_alerts,normalized_alerts,security_incidents,audit_logs}"
+      # 调度时间
+      SCHEDULE_RULE_METRICS: "${SCHEDULE_RULE_METRICS:-0 2 * * *}"
+      SCHEDULE_PARTITION_MAINTENANCE: "${SCHEDULE_PARTITION_MAINTENANCE:-15 2 * * *}"
+      SCHEDULE_DATA_ARCHIVE: "${SCHEDULE_DATA_ARCHIVE:-0 3 * * *}"
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
-      - "8000:8000"
+      - "${APP_PORT:-8000}:8000"
     volumes:
-      - data:/data
+      - appdata:/data
+      - ./logs:/var/log/soar-agent:rw
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
       interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
     command: ["api"]
     networks: [soarnet]
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 512M
 
+  # ---------------------------------------------------------------------------
+  # Syslog 服务器（UDP/TCP）
+  # ---------------------------------------------------------------------------
   syslog:
     image: soar-agent:${APP_VERSION:-v1}
     container_name: soar-syslog
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-soar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soar}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-soar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soar}
+      POSTGRES_HOST: db
+      TZ: ${TZ:-Asia/Shanghai}
     depends_on:
       db:
         condition: service_healthy
       app:
         condition: service_started
     ports:
-      - "514:514/udp"
-      - "6514:6514/tcp"
+      - "${SYSLOG_UDP_PORT:-514}:514/udp"
+      - "${SYSLOG_TCP_PORT:-6514}:6514/tcp"
+    volumes:
+      - ./logs:/var/log/soar-agent:rw
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     command: ["syslog-server"]
     networks: [soarnet]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
 
+  # ---------------------------------------------------------------------------
+  # Redis 7（缓存/会话/队列）
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: soar-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory ${REDIS_MAX_MEMORY:-256mb}
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - redisdata:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks: [soarnet]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  # ---------------------------------------------------------------------------
+  # Prometheus（可选，profiling）
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: soar-prometheus
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--storage.tsdb.wal-compression'
+      - '--web.enable-lifecycle'
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on: [app]
+    networks: [soarnet]
+    profiles: ["with-monitoring"]
+
+  # ---------------------------------------------------------------------------
+  # Grafana（可选，可视化看板）
+  # ---------------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: soar-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: "${GRAFANA_ROOT_URL:-}"
+      GF_INSTALL_PLUGINS: "grafana-piechart-panel"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [prometheus]
+    networks: [soarnet]
+    profiles: ["with-monitoring"]
+
+  # ---------------------------------------------------------------------------
+  # Nginx（可选，反向代理/HTTPS）
+  # ---------------------------------------------------------------------------
   nginx:
     image: nginx:1.25-alpine
     container_name: soar-nginx
     restart: unless-stopped
     depends_on: [app]
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx/proxy_params.conf:/etc/nginx/proxy_params.conf:ro
       - ./deploy/nginx/certs:/etc/nginx/certs:ro
+      - ./deploy/nginx/logs:/var/log/nginx:rw
     profiles: ["with-nginx"]
     networks: [soarnet]
 
+# =============================================================================
+# 卷定义
+# =============================================================================
 volumes:
   pgdata:
     driver: local
-  data:
+  appdata:
+    driver: local
+  redisdata:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
     driver: local
 
 networks:

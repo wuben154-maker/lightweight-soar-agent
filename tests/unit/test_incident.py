@@ -9,13 +9,13 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from core.models import AssetImportanceEnum, NormalizedAlert, SeverityEnum
 from app.incident.attack_patterns import ATTACK_PATTERNS, match_patterns
 from app.incident.correlation_engine import (
     CorrelationEngine,
     compute_correlation_key,
 )
 from app.incident.service import IncidentService
+from core.models import AssetImportanceEnum, NormalizedAlert, SeverityEnum
 
 
 def _alert(
@@ -69,7 +69,9 @@ def test_full_kill_chain_detected() -> None:
 def test_max_severity_is_kept() -> None:
     engine = CorrelationEngine()
     engine.correlate(_alert("a1", "exploitation", severity=SeverityEnum.LOW))
-    inc = engine.correlate(_alert("a2", "exploitation", severity=SeverityEnum.CRITICAL, minutes_offset=1))
+    inc = engine.correlate(
+        _alert("a2", "exploitation", severity=SeverityEnum.CRITICAL, minutes_offset=1)
+    )
     assert inc.severity == "Critical"
 
 

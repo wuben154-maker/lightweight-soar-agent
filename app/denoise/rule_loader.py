@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import yaml
 
@@ -19,7 +19,6 @@ from app.denoise.rules.dedup import DeduplicationRule
 from app.denoise.rules.noise import NoiseSuppressionRule
 from app.denoise.rules.severity_recalc import SeverityRecalcRule
 from app.denoise.rules.whitelist import WhitelistRule
-
 
 _RULE_TYPES: dict[str, type[BaseRule]] = {
     "whitelist": WhitelistRule,
@@ -36,7 +35,7 @@ class LoadedRuleSet:
 
     version: int = 1
     rules: list[BaseRule] = field(default_factory=list)
-    source_path: Optional[Path] = None
+    source_path: Path | None = None
     mtime: float = 0.0
 
     def by_type(self, rule_type: str) -> list[BaseRule]:
@@ -49,7 +48,7 @@ class RuleLoader:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
-        self._snapshot: Optional[LoadedRuleSet] = None
+        self._snapshot: LoadedRuleSet | None = None
         self._logger = get_logger("denoise.rule_loader")
 
     def load(self, force: bool = False) -> LoadedRuleSet:
@@ -58,11 +57,7 @@ class RuleLoader:
             raise FileNotFoundError(f"规则文件不存在: {self.path}")
         mtime = os.path.getmtime(self.path)
 
-        if (
-            not force
-            and self._snapshot is not None
-            and self._snapshot.mtime == mtime
-        ):
+        if not force and self._snapshot is not None and self._snapshot.mtime == mtime:
             return self._snapshot
 
         with self.path.open("r", encoding="utf-8") as fh:

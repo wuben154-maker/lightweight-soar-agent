@@ -90,9 +90,7 @@ _logger = get_logger(__name__)
 # --------------------------------------------------------------------- #
 # FastAPI 异常处理器注册（补齐中间件未覆盖的 422 等场景）
 # --------------------------------------------------------------------- #
-async def _validation_handler(
-    request: Request, exc: RequestValidationError
-) -> JSONResponse:
+async def _validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     """将 FastAPI 请求校验异常转为统一响应。"""
     mapped = InvalidParamError(msg="参数校验失败", data={"errors": exc.errors()})
     body = {**mapped.to_dict(), "trace_id": getattr(request.state, "trace_id", None)}

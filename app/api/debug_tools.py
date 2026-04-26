@@ -1,7 +1,8 @@
 """规则调试工具 API：字段映射可视化、降噪流程重放、规则测试。"""
+
 from __future__ import annotations
 
-import json
+import ast
 import time
 from typing import Any
 
@@ -11,6 +12,54 @@ from pydantic import BaseModel
 from ._common import err, get_trace_id, ok, require_admin
 
 router = APIRouter(prefix="/debug", tags=["debug"])
+
+
+def _safe_eval(expr: str, scope: dict[str, Any]) -> Any:
+    """安全评估简单布尔表达式，仅支持比较和逻辑运算符。"""
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except SyntaxError:
+        return False
+    for node in ast.walk(tree):
+        if not isinstance(
+            node,
+            (
+                ast.Expression,
+                ast.BoolOp,
+                ast.And,
+                ast.Or,
+                ast.Not,
+                ast.Compare,
+                ast.Eq,
+                ast.NotEq,
+                ast.Lt,
+                ast.LtE,
+                ast.Gt,
+                ast.GtE,
+                ast.Is,
+                ast.IsNot,
+                ast.In,
+                ast.NotIn,
+                ast.UnaryOp,
+                ast.BinOp,
+                ast.Add,
+                ast.Sub,
+                ast.Mult,
+                ast.Div,
+                ast.Mod,
+                ast.Name,
+                ast.Constant,
+                ast.Subscript,
+                ast.Index,
+            ),
+        ):
+            return False
+    try:
+        return eval(
+            compile(tree, "<string>", "eval"), {"__builtins__": {}}, scope
+        )  # noqa: S307 AST-validated safe expression only
+    except Exception:
+        return False
 
 
 class FieldMappingReq(BaseModel):
@@ -82,7 +131,10 @@ async def test_mapping(body: FieldMappingReq, request: Request, _=Depends(requir
     if not mapping:
         return err(40402, f"未知数据源: {body.source}", trace_id=get_trace_id(request))
     resolved = {std: {"path": path, "value": _dig(body.raw, path)} for std, path in mapping.items()}
-    return ok({"source": body.source, "mapping": mapping, "resolved": resolved}, trace_id=get_trace_id(request))
+    return ok(
+        {"source": body.source, "mapping": mapping, "resolved": resolved},
+        trace_id=get_trace_id(request),
+    )
 
 
 @router.post("/replay")
@@ -132,7 +184,7 @@ async def rule_test(body: RuleTestReq, request: Request, _=Depends(require_admin
         try:
             scope = {"alert": sample}
             scope.update(sample)
-            hit = bool(eval(expr, {"__builtins__": {}}, scope)) if expr else False
+            hit = bool(_safe_eval(expr, scope)) if expr else False
             error = None
         except Exception as e:
             error = str(e)
@@ -167,12 +219,20 @@ async def sample_payloads(request: Request, _=Depends(require_admin)):
                 "timestamp": "2026-04-24T10:00:00Z",
                 "src_ip": "10.0.0.3",
                 "dest_ip": "192.168.1.5",
-                "alert": {"severity": 2, "category": "Network Trojan", "signature": "ET MALWARE Generic"},
+                "alert": {
+                    "severity": 2,
+                    "category": "Network Trojan",
+                    "signature": "ET MALWARE Generic",
+                },
             },
             "wazuh": {
                 "@timestamp": "2026-04-24T10:00:00Z",
                 "data": {"srcip": "10.0.0.7", "dstip": "10.0.0.1"},
-                "rule": {"level": 10, "groups": ["authentication_failed"], "description": "Multiple failed logins"},
+                "rule": {
+                    "level": 10,
+                    "groups": ["authentication_failed"],
+                    "description": "Multiple failed logins",
+                },
             },
             "cloudtrail": {
                 "eventTime": "2026-04-24T10:00:00Z",

@@ -4,6 +4,7 @@ FastAPI 认证与授权依赖项：
 - get_current_user：解析 Bearer Token → CurrentUser
 - require_admin / require_analyst：RBAC 角色控制
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

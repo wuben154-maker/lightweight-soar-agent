@@ -10,6 +10,7 @@ SRS 验收: 100 万条数据下 P95 < 1s.
 
 【测试Agent·测试与质量】
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,20 +31,21 @@ def _gen_row(i: int) -> tuple:
     severities = ["informational", "low", "medium", "high", "critical"]
     sources = ["mde", "fortigate", "windows"]
     return (
-        f"alert-{i:09d}",                  # id
-        random.choice(sources),             # source
-        random.choice(severities),          # severity
+        f"alert-{i:09d}",  # id
+        random.choice(sources),  # source
+        random.choice(severities),  # severity
         f"host-{random.randint(0, 9999):04d}",  # host
         f"10.0.{random.randint(0,255)}.{random.randint(0,255)}",  # src_ip
-        now.isoformat(),                    # timestamp
-        f"title-{_rand_str(40)}",           # title
-        _rand_str(200),                     # raw_json (stub)
+        now.isoformat(),  # timestamp
+        f"title-{_rand_str(40)}",  # title
+        _rand_str(200),  # raw_json (stub)
     )
 
 
 def _setup_sqlite(conn, rows: int, batch: int = 5000) -> None:
     cur = conn.cursor()
-    cur.executescript("""
+    cur.executescript(
+        """
         CREATE TABLE IF NOT EXISTS alerts (
             id TEXT PRIMARY KEY,
             source TEXT NOT NULL,
@@ -57,7 +59,8 @@ def _setup_sqlite(conn, rows: int, batch: int = 5000) -> None:
         CREATE INDEX IF NOT EXISTS ix_alerts_ts ON alerts(ts);
         CREATE INDEX IF NOT EXISTS ix_alerts_severity_ts ON alerts(severity, ts);
         CREATE INDEX IF NOT EXISTS ix_alerts_source_ts ON alerts(source, ts);
-    """)
+    """
+    )
     conn.commit()
     t0 = time.perf_counter()
     data = []
@@ -83,19 +86,23 @@ def _run_query(conn, sql: str, params: tuple = ()) -> tuple[int, float]:
 
 def _bench(conn, iters: int = 30) -> dict:
     queries = {
-        "pagination_by_ts":
-            ("SELECT id FROM alerts ORDER BY ts DESC LIMIT 50 OFFSET ?", lambda: (random.randint(0, 1000) * 50,)),
-        "filter_by_severity":
-            ("SELECT id FROM alerts WHERE severity = ? ORDER BY ts DESC LIMIT 100",
-             lambda: (random.choice(["low", "medium", "high", "critical"]),)),
-        "count_by_source":
-            ("SELECT source, COUNT(*) FROM alerts GROUP BY source", lambda: ()),
-        "aggregate_severity_last_24h":
-            ("SELECT severity, COUNT(*) FROM alerts WHERE ts >= ? GROUP BY severity",
-             lambda: ((datetime.now(timezone.utc) - timedelta(days=1)).isoformat(),)),
-        "lookup_by_id":
-            ("SELECT * FROM alerts WHERE id = ?",
-             lambda: (f"alert-{random.randint(0, 1_000_000):09d}",)),
+        "pagination_by_ts": (
+            "SELECT id FROM alerts ORDER BY ts DESC LIMIT 50 OFFSET ?",
+            lambda: (random.randint(0, 1000) * 50,),
+        ),
+        "filter_by_severity": (
+            "SELECT id FROM alerts WHERE severity = ? ORDER BY ts DESC LIMIT 100",
+            lambda: (random.choice(["low", "medium", "high", "critical"]),),
+        ),
+        "count_by_source": ("SELECT source, COUNT(*) FROM alerts GROUP BY source", lambda: ()),
+        "aggregate_severity_last_24h": (
+            "SELECT severity, COUNT(*) FROM alerts WHERE ts >= ? GROUP BY severity",
+            lambda: ((datetime.now(timezone.utc) - timedelta(days=1)).isoformat(),),
+        ),
+        "lookup_by_id": (
+            "SELECT * FROM alerts WHERE id = ?",
+            lambda: (f"alert-{random.randint(0, 1_000_000):09d}",),
+        ),
     }
     results = {}
     for name, (sql, args) in queries.items():
@@ -107,8 +114,14 @@ def _bench(conn, iters: int = 30) -> dict:
         p50 = statistics.median(samples)
         p95 = samples[int(0.95 * len(samples)) - 1]
         p99 = samples[int(0.99 * len(samples)) - 1]
-        results[name] = {"p50_ms": p50, "p95_ms": p95, "p99_ms": p99,
-                         "iters": iters, "min_ms": samples[0], "max_ms": samples[-1]}
+        results[name] = {
+            "p50_ms": p50,
+            "p95_ms": p95,
+            "p99_ms": p99,
+            "iters": iters,
+            "min_ms": samples[0],
+            "max_ms": samples[-1],
+        }
     return results
 
 
@@ -116,10 +129,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", type=int, default=1_000_000)
     ap.add_argument("--iters", type=int, default=30)
-    ap.add_argument("--quick", action="store_true",
-                    help="smoke test: rows=10k iters=10")
-    ap.add_argument("--dsn", default=None,
-                    help="optional postgres DSN; defaults to sqlite :memory:")
+    ap.add_argument("--quick", action="store_true", help="smoke test: rows=10k iters=10")
+    ap.add_argument(
+        "--dsn", default=None, help="optional postgres DSN; defaults to sqlite :memory:"
+    )
     args = ap.parse_args()
     if args.quick:
         args.rows = 10_000
@@ -134,9 +147,11 @@ def main() -> int:
 
     if not args.dsn:
         import sqlite3
+
         conn = sqlite3.connect(":memory:")
     else:
         import psycopg  # type: ignore
+
         conn = psycopg.connect(args.dsn)
 
     _setup_sqlite(conn, rows=args.rows)

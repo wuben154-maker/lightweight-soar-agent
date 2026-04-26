@@ -8,11 +8,12 @@ returns a :class:`NormalizedAlert`. Parsers are responsible for:
 * marking the result with ``normalization_failed=True`` when the input
   is unsalvageable — but **never** raising.
 """
+
 from __future__ import annotations
 
 import abc
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from app.normalize.field_mapper import NormalizedAlert
 
@@ -42,7 +43,7 @@ class BaseParser(abc.ABC):
         payload: dict[str, Any],
         *,
         source: str,
-        raw_payload: Optional[dict[str, Any]] = None,
+        raw_payload: dict[str, Any] | None = None,
     ) -> ParseResult:
         """Parse ``payload`` into a :class:`NormalizedAlert`.
 

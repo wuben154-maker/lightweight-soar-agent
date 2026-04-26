@@ -12,7 +12,7 @@ from enum import Enum
 from typing import Any, Generic, TypeVar
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from core.exceptions import ErrorCode
 
@@ -145,9 +145,7 @@ class RawAlert(_BaseModel):
 
     id: UUID = Field(default_factory=uuid4, description="原始告警主键")
     source: str = Field(..., min_length=1, max_length=128, description="告警源名称")
-    received_at: datetime = Field(
-        default_factory=_utcnow, description="采集接收时间 (UTC)"
-    )
+    received_at: datetime = Field(default_factory=_utcnow, description="采集接收时间 (UTC)")
     payload: dict[str, Any] = Field(..., description="原始报文（JSON）")
 
 
@@ -165,9 +163,7 @@ class NormalizedAlert(_BaseModel):
     dst_ip: str | None = Field(default=None, description="目的 IP")
     dst_domain: str | None = Field(default=None, description="目的域名")
     process_name: str | None = Field(default=None, description="进程名")
-    threat_category: str | None = Field(
-        default=None, max_length=128, description="威胁分类"
-    )
+    threat_category: str | None = Field(default=None, max_length=128, description="威胁分类")
     rule_name: str | None = Field(default=None, max_length=255, description="命中规则")
     severity: SeverityEnum = Field(default=SeverityEnum.MEDIUM, description="严重级别")
     confidence: float = Field(default=0.5, ge=0.0, le=1.0, description="原始置信度")
@@ -217,9 +213,7 @@ class DenoiseDecision(_BaseModel):
     alert_id: UUID = Field(..., description="被决策的告警ID")
     decision: DenoiseDecisionEnum = Field(..., description="决策类型")
     matched_rule_id: str | None = Field(default=None, description="命中规则ID")
-    confidence: float = Field(
-        default=0.0, ge=0.0, le=1.0, description="置信度 [0,1]"
-    )
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0, description="置信度 [0,1]")
     reason: str | None = Field(default=None, max_length=1024, description="决策原因")
     aggregated_count: int = Field(default=1, ge=1, description="聚合数量")
     decided_at: datetime = Field(default_factory=_utcnow, description="决策时间")
@@ -277,9 +271,7 @@ class ImpactAssessment(_BaseModel):
     target: str = Field(..., description="评估目标，如 IP / 账号 / 主机名")
     affected_assets: int = Field(default=0, ge=0, description="受影响资产数")
     risk_level: SeverityEnum = Field(..., description="风险级别")
-    blockers: list[str] = Field(
-        default_factory=list, description="阻断原因（非空则禁止执行）"
-    )
+    blockers: list[str] = Field(default_factory=list, description="阻断原因（非空则禁止执行）")
     notes: str | None = Field(default=None, max_length=1024)
 
 
@@ -426,11 +418,9 @@ class APIResponse(BaseModel, Generic[DataT]):
         data: DataT | None = None,
         msg: str = "success",
         trace_id: str = "-",
-    ) -> "APIResponse[DataT]":
+    ) -> APIResponse[DataT]:
         """构造成功响应。"""
-        return cls(
-            code=int(ErrorCode.SUCCESS), msg=msg, data=data, trace_id=trace_id
-        )
+        return cls(code=int(ErrorCode.SUCCESS), msg=msg, data=data, trace_id=trace_id)
 
     @classmethod
     def fail(
@@ -439,7 +429,7 @@ class APIResponse(BaseModel, Generic[DataT]):
         msg: str,
         data: Any = None,
         trace_id: str = "-",
-    ) -> "APIResponse[Any]":
+    ) -> APIResponse[Any]:
         """构造失败响应。"""
         return cls(code=code, msg=msg, data=data, trace_id=trace_id)
 
@@ -536,23 +526,11 @@ class DenoiseResult(_BaseModel):
     suggested_actions: list[str] = Field(default_factory=list)
     dedupe_key: str = ""
     correlation_key: str = ""
-    aggregated_into: str | None = Field(
-        default=None, description="若被聚合，指向聚合批次ID"
-    )
+    aggregated_into: str | None = Field(default=None, description="若被聚合，指向聚合批次ID")
     severity_before: SeverityEnum = SeverityEnum.MEDIUM
     severity_after: SeverityEnum = SeverityEnum.MEDIUM
     processing_ms: float = 0.0
     is_suppressed: bool = False
-
-
-# --------------------------------------------------------------------- #
-# 处置模块 API 响应类型（从 app/response/_tmp_schemas.py 迁移）
-# --------------------------------------------------------------------- #
-class ExecutionModeEnum(str, Enum):
-    """处置执行模式。"""
-
-    DRY_RUN = "dry_run"
-    PRODUCTION = "production"
 
 
 class ApprovalRequest(_BaseModel):

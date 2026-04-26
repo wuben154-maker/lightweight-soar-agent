@@ -49,10 +49,16 @@ alerts_ingested_total = Counter(
 alert_ingest_latency_seconds = Histogram(
     "soar_alert_ingest_latency_seconds",
     "告警采集端到端延迟（接收→落库）",
-    labelnames=("source",),
+    labelnames=("source", "device_type"),
     buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0),
     registry=REGISTRY,
 )
+
+
+def observe_ingest_latency(source: str, device_type: str, seconds: float) -> None:
+    """观察采集延迟（从 core.metrics 调用）。"""
+    alert_ingest_latency_seconds.labels(source=source, device_type=device_type).observe(seconds)
+
 
 # --------------------------------------------------------------------- #
 # 归一化层
@@ -77,6 +83,7 @@ denoise_processed_total = Counter(
 denoise_duration_seconds = Histogram(
     "soar_denoise_duration_seconds",
     "降噪处理时长（秒）",
+    labelnames=("rule_type",),
     buckets=(0.001, 0.005, 0.01, 0.05, 0.1, 0.25, 0.5, 1.0),
     registry=REGISTRY,
 )
@@ -190,4 +197,5 @@ __all__ = [
     "db_pool_checked_out_gauge",
     "db_pool_overflow_gauge",
     "render_metrics",
+    "observe_ingest_latency",
 ]

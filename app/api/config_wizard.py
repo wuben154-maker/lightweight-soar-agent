@@ -2,6 +2,7 @@
 
 配置持久化到 SystemConfigORM（key=ui.setup_wizard）。
 """
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
@@ -81,7 +82,9 @@ async def set_rules(
     _=Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ):
-    state = await _mark(session, "denoise_rules", {"denoise_rules": [i.model_dump() for i in items]})
+    state = await _mark(
+        session, "denoise_rules", {"denoise_rules": [i.model_dump() for i in items]}
+    )
     return ok(state, trace_id=get_trace_id(request))
 
 

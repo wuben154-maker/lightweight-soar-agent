@@ -18,10 +18,9 @@ from datetime import datetime, timedelta
 
 from app.audit.schemas import AuditActionType
 from app.audit.service import AuditService
+from core.models import RollbackRecordResponse
 from executors.base import Action, ActionType, ExecutionResult
 from executors.registry import ExecutorRegistry
-
-from core.models import RollbackRecordResponse
 
 ROLLBACK_WINDOW_MINUTES = 30
 SCHEDULER_INTERVAL_MINUTES = 5
@@ -110,7 +109,9 @@ class RollbackManager:
             records.append(await self._do_rollback(cand, reason="auto-rollback: window expired"))
         return records
 
-    async def rollback_now(self, execution_id: str, reason: str = "manual") -> RollbackRecordResponse:
+    async def rollback_now(
+        self, execution_id: str, reason: str = "manual"
+    ) -> RollbackRecordResponse:
         async with self._lock:
             cand = self._candidates.get(execution_id)
         if not cand:

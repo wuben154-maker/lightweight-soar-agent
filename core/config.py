@@ -53,9 +53,7 @@ class Settings(BaseSettings):
     db_pool_max_overflow: int = Field(
         default=15, ge=0, description="连接池最大溢出（min+overflow=最大20）"
     )
-    db_pool_recycle_seconds: int = Field(
-        default=1800, ge=60, description="连接回收时间（秒）"
-    )
+    db_pool_recycle_seconds: int = Field(default=1800, ge=60, description="连接回收时间（秒）")
     db_echo: bool = Field(default=False, description="是否打印 SQL")
 
     # --------------------------------------------------------------------- #
@@ -69,15 +67,11 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = Field(default=480, ge=1, description="JWT 过期时间（分钟）")
 
     # 登录安全阈值（安全Agent 使用，V2 接入 Redis 时保持同名配置即可平滑切换）
-    login_max_failures: int = Field(
-        default=5, ge=1, description="同 IP 登录失败锁定阈值（次）"
-    )
+    login_max_failures: int = Field(default=5, ge=1, description="同 IP 登录失败锁定阈值（次）")
     login_failure_window_seconds: int = Field(
         default=300, ge=1, description="登录失败计数窗口（秒）"
     )
-    rate_limit_per_min: int = Field(
-        default=100, ge=1, description="全局 IP 限流（次/分钟）"
-    )
+    rate_limit_per_min: int = Field(default=100, ge=1, description="全局 IP 限流（次/分钟）")
     login_rate_limit_per_min: int = Field(
         default=10, ge=1, description="登录接口 IP 限流（次/分钟）"
     )
@@ -89,27 +83,19 @@ class Settings(BaseSettings):
         default=True,
         description="试运行模式（首次部署默认开启，只记录不执行处置动作）",
     )
-    rollback_enabled: bool = Field(
-        default=True, description="自动回滚（强制开启，不可关闭）"
-    )
-    approval_timeout_minutes: int = Field(
-        default=60, ge=1, description="审批超时时长（分钟）"
-    )
+    rollback_enabled: bool = Field(default=True, description="自动回滚（强制开启，不可关闭）")
+    approval_timeout_minutes: int = Field(default=60, ge=1, description="审批超时时长（分钟）")
 
     # --------------------------------------------------------------------- #
     # 告警采集
     # --------------------------------------------------------------------- #
-    ingest_rate_limit_per_sec: int = Field(
-        default=2000, ge=1, description="每秒最大采集速率"
-    )
+    ingest_rate_limit_per_sec: int = Field(default=2000, ge=1, description="每秒最大采集速率")
     ingest_batch_size: int = Field(default=500, ge=1, description="批量写入大小")
 
     # --------------------------------------------------------------------- #
     # 降噪
     # --------------------------------------------------------------------- #
-    denoise_window_seconds: int = Field(
-        default=300, ge=1, description="默认降噪聚合时间窗（秒）"
-    )
+    denoise_window_seconds: int = Field(default=300, ge=1, description="默认降噪聚合时间窗（秒）")
     denoise_false_positive_threshold: float = Field(
         default=0.8, ge=0.0, le=1.0, description="误报抑制置信度阈值"
     )
@@ -118,9 +104,7 @@ class Settings(BaseSettings):
     # 数据保留
     # --------------------------------------------------------------------- #
     retention_raw_days: int = Field(default=30, ge=1, description="原始告警保留天数")
-    retention_incident_days: int = Field(
-        default=90, ge=1, description="安全事件保留天数"
-    )
+    retention_incident_days: int = Field(default=90, ge=1, description="安全事件保留天数")
     retention_audit_days: int = Field(default=365, ge=1, description="审计日志保留天数")
 
     # --------------------------------------------------------------------- #
@@ -140,9 +124,7 @@ class Settings(BaseSettings):
     # --------------------------------------------------------------------- #
     # CORS
     # --------------------------------------------------------------------- #
-    cors_allow_origins: list[str] = Field(
-        default_factory=lambda: ["*"], description="允许的跨域源"
-    )
+    cors_allow_origins: list[str] = Field(default_factory=lambda: ["*"], description="允许的跨域源")
 
     @field_validator("cors_allow_origins", mode="before")
     @classmethod

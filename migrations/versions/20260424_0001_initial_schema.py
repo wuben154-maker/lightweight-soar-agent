@@ -9,17 +9,17 @@ Create Date: 2026-04-24
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime, timezone
-from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "20260424_0001"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 _TS = sa.DateTime(timezone=True)
@@ -68,9 +68,7 @@ def upgrade() -> None:
         ) PARTITION BY RANGE ("timestamp")
         """
     )
-    op.execute(
-        "CREATE INDEX ix_raw_alerts_source_ts ON raw_alerts (source, \"timestamp\")"
-    )
+    op.execute('CREATE INDEX ix_raw_alerts_source_ts ON raw_alerts (source, "timestamp")')
     op.execute("CREATE INDEX ix_raw_alerts_created_at ON raw_alerts (created_at)")
     _create_monthly_partitions("raw_alerts")
 
@@ -101,12 +99,11 @@ def upgrade() -> None:
         """
     )
     op.execute(
-        "CREATE INDEX ix_norm_alerts_severity_ts ON normalized_alerts "
-        "(severity, \"timestamp\")"
+        "CREATE INDEX ix_norm_alerts_severity_ts ON normalized_alerts " '(severity, "timestamp")'
     )
     op.execute(
         "CREATE INDEX ix_norm_alerts_device_type_ts ON normalized_alerts "
-        "(device_type, \"timestamp\")"
+        '(device_type, "timestamp")'
     )
     op.execute("CREATE INDEX ix_norm_alerts_hostname ON normalized_alerts (hostname)")
     op.execute("CREATE INDEX ix_norm_alerts_src_ip ON normalized_alerts (src_ip)")
@@ -188,10 +185,7 @@ def upgrade() -> None:
         ) PARTITION BY RANGE ("timestamp")
         """
     )
-    op.execute(
-        "CREATE INDEX ix_audit_action_ts ON audit_logs "
-        "(action_type, \"timestamp\")"
-    )
+    op.execute("CREATE INDEX ix_audit_action_ts ON audit_logs " '(action_type, "timestamp")')
     op.execute("CREATE INDEX ix_audit_incident ON audit_logs (incident_id)")
     _create_monthly_partitions("audit_logs")
 
@@ -230,12 +224,8 @@ def upgrade() -> None:
         sa.Column("rule_id", sa.String(128), nullable=False),
         sa.Column("date", _TS, nullable=False),
         sa.Column("hit_count", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column(
-            "false_positive_count", sa.Integer(), nullable=False, server_default="0"
-        ),
-        sa.Column(
-            "avg_confidence", sa.Float(), nullable=False, server_default="0.0"
-        ),
+        sa.Column("false_positive_count", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("avg_confidence", sa.Float(), nullable=False, server_default="0.0"),
         sa.Column("created_at", _TS, nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", _TS, nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint("rule_id", "date", name="uq_rule_metric_rule_date"),
@@ -250,9 +240,7 @@ def upgrade() -> None:
         sa.Column("id", sa.BigInteger(), primary_key=True, autoincrement=True),
         sa.Column("config_key", sa.String(128), nullable=False),
         sa.Column("config_value", sa.Text(), nullable=False),
-        sa.Column(
-            "config_type", sa.String(32), nullable=False, server_default="str"
-        ),
+        sa.Column("config_type", sa.String(32), nullable=False, server_default="str"),
         sa.Column("description", sa.Text()),
         sa.Column("created_at", _TS, nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", _TS, nullable=False, server_default=sa.func.now()),
@@ -283,9 +271,7 @@ def upgrade() -> None:
         sa.Column("error", sa.Text()),
         sa.Column("started_at", _TS),
         sa.Column("finished_at", _TS),
-        sa.Column(
-            "rolled_back", sa.Boolean(), nullable=False, server_default=sa.false()
-        ),
+        sa.Column("rolled_back", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("rollback_at", _TS),
         sa.Column("created_at", _TS, nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", _TS, nullable=False, server_default=sa.func.now()),
@@ -330,12 +316,8 @@ def upgrade() -> None:
         ),
         sa.Column("action", sa.String(32), nullable=False),
         sa.Column("priority", sa.Integer(), nullable=False, server_default="100"),
-        sa.Column(
-            "window_seconds", sa.Integer(), nullable=False, server_default="300"
-        ),
-        sa.Column(
-            "enabled", sa.Boolean(), nullable=False, server_default=sa.true()
-        ),
+        sa.Column("window_seconds", sa.Integer(), nullable=False, server_default="300"),
+        sa.Column("enabled", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("created_at", _TS, nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", _TS, nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint("rule_id", name="uq_denoise_rule_id"),
@@ -352,9 +334,7 @@ def upgrade() -> None:
         sa.Column("hashed_password", sa.String(255), nullable=False),
         sa.Column("email", sa.String(255)),
         sa.Column("role", sa.String(32), nullable=False, server_default="analyst"),
-        sa.Column(
-            "enabled", sa.Boolean(), nullable=False, server_default=sa.true()
-        ),
+        sa.Column("enabled", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("last_login_at", _TS),
         sa.Column("created_at", _TS, nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", _TS, nullable=False, server_default=sa.func.now()),

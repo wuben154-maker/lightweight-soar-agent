@@ -4,25 +4,81 @@
   <meta charset="UTF-8" />
   <title>SOAR 控制台</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+  <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
-<p>正在跳转…</p>
-<script type="module">
-  import { api } from '/static/js/api.js';
-  import { auth } from '/static/js/auth.js';
+<div id="app"></div>
 
-  (async () => {
-    if (!auth.isLoggedIn()) { location.replace('/login.html'); return; }
-    // 首次部署向导：仅 admin 且向导尚未完成任何一步时跳转
-    if (auth.isAdmin()) {
+<script type="module">
+  import { createApp } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+  import ElementPlus from 'https://unpkg.com/element-plus/dist/index.full.mjs';
+  import zhCn from 'https://unpkg.com/element-plus/dist/locale/zh-cn.mjs';
+  import { createRouter, createWebHashHistory } from 'https://unpkg.com/vue-router@3/dist/vue-router.esm-browser.js';
+  import App from '/static/js/app.js';
+  import { installLayout } from '/static/js/shell.js';
+  import { auth } from '/static/js/auth.js';
+  import { api } from '/static/js/api.js';
+
+  const router = createRouter({
+    history: createWebHashHistory(),
+    routes: [
+      { path: '/', redirect: '/dashboard' },
+      { path: '/login', component: () => import('/static/js/views/Login.vue') },
+      { path: '/dashboard', component: () => import('/static/js/views/Dashboard.vue'), meta: { requiresAuth: true } },
+      { path: '/alerts', component: () => import('/static/js/views/Alerts.vue'), meta: { requiresAuth: true } },
+      { path: '/alerts/:id', component: () => import('/static/js/views/AlertDetail.vue'), meta: { requiresAuth: true } },
+      { path: '/incidents', component: () => import('/static/js/views/Incidents.vue'), meta: { requiresAuth: true } },
+      { path: '/incidents/:id', component: () => import('/static/js/views/IncidentDetail.vue'), meta: { requiresAuth: true } },
+      { path: '/approvals', component: () => import('/static/js/views/Approvals.vue'), meta: { requiresAuth: true, requiresRole: 'approvals' } },
+      { path: '/audit', component: () => import('/static/js/views/Audit.vue'), meta: { requiresAuth: true } },
+      { path: '/connectors', component: () => import('/static/js/views/Connectors.vue'), meta: { requiresAuth: true } },
+      { path: '/wizard', component: () => import('/static/js/views/Wizard.vue'), meta: { requiresAuth: true, requiresRole: 'wizard' } },
+      { path: '/rule-debug', component: () => import('/static/js/views/RuleDebug.vue'), meta: { requiresAuth: true, requiresRole: 'debug_tools' } },
+    ],
+  });
+
+  // Navigation guard
+  router.beforeEach(async (to, from, next) => {
+    // Check auth for protected routes
+    if (to.meta.requiresAuth) {
+      if (!auth.isLoggedIn()) {
+        next({ path: '/login', query: { back: to.fullPath } });
+        return;
+      }
+      if (to.meta.requiresRole && !auth.can(to.meta.requiresRole)) {
+        ElMessage.error('无权限访问该页面');
+        next({ path: '/dashboard' });
+        return;
+      }
+    }
+
+    // Redirect logged-in users away from login page
+    if (to.path === '/login' && auth.isLoggedIn()) {
+      next('/dashboard');
+      return;
+    }
+
+    // Check wizard on dashboard access
+    if (to.path === '/dashboard' && auth.isAdmin()) {
       try {
         const st = await api.wizardState();
         const notStarted = st && st.finished === false && (!st.completed_steps || st.completed_steps.length === 0);
-        if (notStarted) { location.replace('/setup-wizard.html'); return; }
-      } catch (e) { /* 忽略向导状态读取失败，退回看板 */ }
+        if (notStarted) {
+          next('/wizard');
+          return;
+        }
+      } catch (_) { /* ignore */ }
     }
-    location.replace('/dashboard.html');
-  })();
+
+    next();
+  });
+
+  const app = createApp(App);
+  app.use(ElementPlus, { locale: zhCn });
+  app.use(router);
+  installLayout(app);
+  app.mount('#app');
 </script>
 </body>
 </html>

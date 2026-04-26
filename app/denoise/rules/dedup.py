@@ -11,8 +11,8 @@ import hashlib
 from datetime import timedelta
 from typing import Any
 
-from core.models import NormalizedAlert
 from app.denoise.rules.base import BaseRule, RuleContext, RuleOutcome
+from core.models import NormalizedAlert
 
 
 def compute_dedupe_key(alert: NormalizedAlert, window_minutes: int = 5) -> str:
@@ -54,8 +54,10 @@ class DeduplicationRule(BaseRule):
         key = compute_dedupe_key(alert, window)
         cache: dict[str, Any] = ctx.state.setdefault(self._STATE_KEY, {})
 
-        now = ctx.now
-        cutoff = now - timedelta(minutes=window)
+        # Use alert.occurred_at for expiry calculation to avoid false expiration
+        # when wall-clock time (ctx.now) is far ahead of alert timestamps
+        alert_time = alert.occurred_at
+        cutoff = alert_time - timedelta(minutes=window)
         expired = [k for k, v in cache.items() if v["first_seen"] < cutoff]
         for k in expired:
             cache.pop(k, None)
@@ -75,6 +77,4 @@ class DeduplicationRule(BaseRule):
             )
 
         cache[key] = {"first_seen": alert.occurred_at, "count": 1}
-        return RuleOutcome(
-            hits=[self.make_hit("首次出现，登记 dedupe_key", dedupe_key=key)]
-        )
+        return RuleOutcome(hits=[self.make_hit("首次出现，登记 dedupe_key", dedupe_key=key)])

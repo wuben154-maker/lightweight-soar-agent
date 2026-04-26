@@ -2,14 +2,14 @@
 import { auth } from './auth.js';
 
 export const NAV = [
-  { path: '/dashboard.html', name: '概览看板', feature: null },
-  { path: '/alerts.html', name: '告警列表', feature: null },
-  { path: '/incidents.html', name: '事件列表', feature: null },
-  { path: '/approvals.html', name: '审批队列', feature: 'approvals' },
-  { path: '/audit.html', name: '处置审计', feature: null },
-  { path: '/connectors.html', name: '连接器状态', feature: null },
-  { path: '/debug-tools.html', name: '规则调试', feature: 'debug_tools' },
-  { path: '/setup-wizard.html', name: '配置向导', feature: 'wizard' },
+  { path: '/dashboard', name: '概览看板', feature: null },
+  { path: '/alerts', name: '告警列表', feature: null },
+  { path: '/incidents', name: '事件列表', feature: null },
+  { path: '/approvals', name: '审批队列', feature: 'approvals' },
+  { path: '/audit', name: '处置审计', feature: null },
+  { path: '/connectors', name: '连接器状态', feature: null },
+  { path: '/rule-debug', name: '规则调试', feature: 'debug_tools' },
+  { path: '/wizard', name: '配置向导', feature: 'wizard' },
 ];
 
 const THEME_KEY = 'soar_theme';
@@ -28,28 +28,31 @@ export function toggleTheme() {
 
 export const SoarLayout = {
   props: { title: { type: String, default: '' } },
-  data() {
-    applyTheme();
+  setup(props) {
     const user = auth.getUser();
-    return {
-      nav: NAV.filter(n => !n.feature || auth.can(n.feature)),
-      here: location.pathname.toLowerCase(),
-      user,
-    };
-  },
-  methods: {
-    isActive(path) { return this.here.endsWith(path.toLowerCase()); },
-    toggleTheme() { toggleTheme(); },
-    logout() { auth.logout(); },
-    login() { location.href = '/login.html'; },
+    const nav = NAV.filter(n => !n.feature || auth.can(n.feature));
+
+    function isActive(path) {
+      return window.location.hash.startsWith('#' + path);
+    }
+
+    function handleToggleTheme() {
+      toggleTheme();
+    }
+
+    function handleLogout() {
+      auth.logout();
+    }
+
+    return { nav, user, isActive, handleToggleTheme, handleLogout };
   },
   template: `
     <div class="soar-layout">
       <aside class="soar-sidebar">
         <div class="brand">SOAR Console</div>
         <nav class="menu">
-          <a v-for="n in nav" :key="n.path" :href="n.path"
-             class="nav-item" :class="{ active: isActive(n.path) }">{{ n.name }}</a>
+          <router-link v-for="n in nav" :key="n.path" :to="n.path"
+             class="nav-item" :class="{ active: isActive(n.path) }">{{ n.name }}</router-link>
         </nav>
         <div style="padding:12px; font-size:12px; color:#9ca3af; border-top:1px solid #374151;">v0.1.0</div>
       </aside>
@@ -57,12 +60,14 @@ export const SoarLayout = {
         <header class="soar-header">
           <h2>{{ title }}</h2>
           <div style="display:flex; align-items:center; gap:12px;">
-            <el-button size="small" @click="toggleTheme">切换主题</el-button>
+            <el-button size="small" @click="handleToggleTheme">切换主题</el-button>
             <span style="font-size:13px; color: var(--el-text-color-secondary);">
               {{ user ? user.name : '未登录' }}
             </span>
-            <el-button v-if="user" size="small" type="primary" @click="logout">退出</el-button>
-            <el-button v-else size="small" type="primary" @click="login">登录</el-button>
+            <el-button v-if="user" size="small" type="primary" @click="handleLogout">退出</el-button>
+            <router-link v-else size="small" type="primary" to="/login">
+              <el-button size="small" type="primary">登录</el-button>
+            </router-link>
           </div>
         </header>
         <main class="soar-content"><slot></slot></main>

@@ -15,22 +15,16 @@ from fastapi.testclient import TestClient
 from app.denoise import router as denoise_router_mod
 from app.denoise.engine import DenoiseEngine
 from app.denoise.rule_loader import RuleLoader
+from app.incident import router as incident_router_mod
+from app.incident.correlation_engine import CorrelationEngine
+from app.incident.service import IncidentService
 from core.models import (
     AssetImportanceEnum,
     NormalizedAlert,
     SeverityEnum,
 )
-from app.incident import router as incident_router_mod
-from app.incident.correlation_engine import CorrelationEngine
-from app.incident.service import IncidentService
 
-
-RULES_YAML = (
-    Path(__file__).resolve().parents[2]
-    / "app"
-    / "denoise"
-    / "baseline_rules.yaml"
-)
+RULES_YAML = Path(__file__).resolve().parents[2] / "app" / "denoise" / "baseline_rules.yaml"
 
 
 @pytest.fixture

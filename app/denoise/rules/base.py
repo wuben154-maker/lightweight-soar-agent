@@ -8,7 +8,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from core.models import NormalizedAlert, RuleHit, SeverityEnum
 
@@ -43,8 +43,8 @@ class RuleOutcome:
 
     hits: list[RuleHit] = field(default_factory=list)
     suppress: bool = False
-    aggregated_into: Optional[str] = None
-    severity_override: Optional[Severity] = None
+    aggregated_into: str | None = None
+    severity_override: SeverityEnum | None = None
     is_duplicate: bool = False
     confidence_delta: float = 0.0
 
@@ -61,7 +61,7 @@ class BaseRule(ABC):
         name: str,
         enabled: bool = True,
         confidence: float = 1.0,
-        params: Optional[dict[str, Any]] = None,
+        params: dict[str, Any] | None = None,
     ) -> None:
         self.rule_id = rule_id
         self.name = name

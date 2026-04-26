@@ -1,4 +1,5 @@
 """告警 API：列表/详情。"""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Request

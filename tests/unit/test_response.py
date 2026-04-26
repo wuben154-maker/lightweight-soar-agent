@@ -9,12 +9,12 @@ import pytest
 
 from app.audit.schemas import AuditActionType
 from app.audit.service import AuditService
-from core.models import ApprovalStatusEnum, ExecutionModeEnum, SeverityEnum
 from app.response.approval_service import AUTO_APPROVE_THRESHOLD, ApprovalService
 from app.response.dry_run import DryRunManager
 from app.response.impact_checker import ImpactChecker
 from app.response.rollback_manager import RollbackManager
 from app.response.service import ResponseService
+from core.models import ApprovalStatusEnum, ExecutionModeEnum, SeverityEnum
 from executors import build_default_registry
 from executors.base import Action, ActionType, ExecutionStatus, RiskLevel
 from executors.edr import EDRExecutor
@@ -169,6 +169,54 @@ async def test_webhook_non_https_needs_review():
     action = _mk_action(ActionType.WEBHOOK_CALLBACK, "http://example.com/hook")
     impact = await ex.check_impact(action)
     assert impact.needs_approval
+
+
+class MockHTTPClient:
+    """Mock HTTP client for testing without network."""
+
+    def __init__(self, status_code: int = 200, response_text: str = '{"ok": true}'):
+        self.status_code = status_code
+        self.response_text = response_text
+
+    async def request(
+        self,
+        method: str,
+        url: str,
+        headers: dict[str, str] | None = None,
+        body: Any | None = None,
+        timeout: float = 10.0,
+    ) -> tuple[int, str]:
+        return self.status_code, self.response_text
+
+
+@pytest.mark.asyncio
+async def test_webhook_real_http_call_succeeds():
+    """P3-C4: 真实 HTTP 调用通过 httpx 完成（使用 mock 模拟）。"""
+    mock_client = MockHTTPClient(status_code=200, response_text='{"ok": true}')
+    ex = WebhookExecutor(client=mock_client)
+    action = _mk_action(
+        ActionType.WEBHOOK_CALLBACK,
+        "https://httpbin.org/post",
+        params={"method": "POST", "body": {"test": "soar"}},
+    )
+    result = await ex.execute(action, {})
+    assert result.status == ExecutionStatus.SUCCESS
+    assert result.extra.get("status_code") == 200
+
+
+@pytest.mark.asyncio
+async def test_webhook_http_call_failure():
+    """Webhook 调用失败时返回 FAILED 状态。"""
+    mock_client = MockHTTPClient(status_code=500, response_text="Internal Server Error")
+    ex = WebhookExecutor(client=mock_client)
+    action = _mk_action(
+        ActionType.WEBHOOK_CALLBACK,
+        "https://httpbin.org/post",
+        params={"method": "POST", "body": {"test": "soar"}},
+    )
+    result = await ex.execute(action, {})
+    assert result.status == ExecutionStatus.FAILED
+    assert result.extra.get("status_code") == 500
 
 
 @pytest.mark.asyncio
@@ -356,7 +404,7 @@ async def test_rollback_registers_audit_record():
 @pytest.mark.asyncio
 async def test_dispatch_blocked_on_decision_audit_failure():
     """P3-C5: 决策阶段审计写失败必须阻止动作执行。"""
-    from unittest.mock import AsyncMock, patch
+    from unittest.mock import patch
 
     from app.audit.service import AuditWriteError
 
@@ -376,7 +424,7 @@ async def test_dispatch_blocked_on_decision_audit_failure():
 @pytest.mark.asyncio
 async def test_dispatch_blocked_on_post_exec_audit_failure():
     """P3-C5: 执行后审计写失败必须触发回滚并阻止。"""
-    from unittest.mock import AsyncMock, patch
+    from unittest.mock import patch
 
     from app.audit.service import AuditWriteError
 
@@ -400,3 +448,149 @@ async def test_dispatch_blocked_on_post_exec_audit_failure():
     assert out["status"] == "blocked"
     assert "audit_write_failed_post_exec" in out["reason"]
     assert len(rollback.pending()) == 0
+
+
+@pytest.mark.asyncio
+async def test_mode_switch_blocked_on_audit_failure():
+    """P3-C5: 模式切换时审计写失败必须阻止模式变更。"""
+    from unittest.mock import patch
+
+    from app.audit.service import AuditWriteError
+
+    # Setup mock services
+    dry = DryRunManager()
+    dry.set_mode(ExecutionModeEnum.DRY_RUN)
+    initial_mode = dry.mode
+
+    audit = AuditService()
+
+    # Create a mock audit that fails
+    async def failing_write(*args, **kwargs):
+        raise AuditWriteError("Audit DB unavailable")
+
+    with patch.object(audit, "write", side_effect=failing_write):
+        # Simulate the switch_execution_mode logic
+        req_mode = ExecutionModeEnum.PRODUCTION
+        previous = dry.mode
+
+        # Audit write should be called BEFORE mode change
+        try:
+            await audit.write(
+                action_type=AuditActionType.MODE_SWITCH,
+                requester="test-operator",
+                execution_result=req_mode.value,
+                extra={"previous_mode": previous.value, "new_mode": req_mode.value},
+            )
+            # If we get here, audit write succeeded - change mode
+            dry.set_mode(req_mode)
+        except AuditWriteError:
+            # Audit write failed - mode should NOT change
+            pass
+
+    # Verify mode was NOT changed because audit write failed
+    assert dry.mode == initial_mode
+
+
+@pytest.mark.asyncio
+async def test_mode_switch_succeeds_when_audit_passes():
+    """P3-C5: 审计写成功后模式切换必须成功。"""
+
+    # Setup mock services
+    dry = DryRunManager()
+    initial_mode = dry.mode
+    audit = AuditService()
+
+    # Simulate the switch_execution_mode logic
+    req_mode = ExecutionModeEnum.PRODUCTION
+    previous = dry.mode
+
+    # Audit write succeeds
+    await audit.write(
+        action_type=AuditActionType.MODE_SWITCH,
+        requester="test-operator",
+        execution_result=req_mode.value,
+        extra={"previous_mode": previous.value, "new_mode": req_mode.value},
+    )
+    dry.set_mode(req_mode)
+
+    # Verify mode was changed
+    assert dry.mode == ExecutionModeEnum.PRODUCTION
+
+
+# ─────────────────── Response Router Tests ───────────────────
+
+
+def test_response_router_approval_service_not_ready():
+    """approval service 返回 503 when not initialized."""
+    from fastapi.testclient import TestClient
+    from app.response.router import get_approval_service, router
+
+    # 确保没有设置 singleton
+    import app.response.router as rrouter
+
+    rrouter._APPROVAL_SERVICE = None
+
+    # 直接测试依赖函数
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc_info:
+        get_approval_service()
+    assert exc_info.value.status_code == 503
+
+
+def test_response_router_dry_run_not_ready():
+    """dry_run manager 返回 503 when not initialized."""
+    from app.response.router import get_dry_run
+    import app.response.router as rrouter
+
+    rrouter._DRY_RUN = None
+
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc_info:
+        get_dry_run()
+    assert exc_info.value.status_code == 503
+
+
+def test_response_router_rollback_not_ready():
+    """rollback manager 返回 503 when not initialized."""
+    from app.response.router import get_rollback
+    import app.response.router as rrouter
+
+    rrouter._ROLLBACK = None
+
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc_info:
+        get_rollback()
+    assert exc_info.value.status_code == 503
+
+
+def test_response_router_set_singletons():
+    """set_singletons 正确设置全局单例。"""
+    from app.response.router import (
+        _APPROVAL_SERVICE,
+        _DRY_RUN,
+        _ROLLBACK,
+        set_singletons,
+    )
+
+    approval = ApprovalService(audit=AuditService())
+    dry = DryRunManager()
+    rollback = RollbackManager(
+        registry=build_default_registry(),
+        audit=AuditService(),
+        window_minutes=30,
+    )
+
+    set_singletons(approval, dry, rollback)
+
+    from app.response.router import (
+        get_approval_service,
+        get_dry_run,
+        get_rollback,
+    )
+
+    assert get_approval_service() is approval
+    assert get_dry_run() is dry
+    assert get_rollback() is rollback

@@ -4,6 +4,7 @@
 * ``GET  /api/v1/ingest/health``           - liveness probe.
 * ``GET  /api/v1/ingest/connectors``       - connector status snapshot.
 """
+
 from __future__ import annotations
 
 import json
@@ -30,12 +31,14 @@ from connectors.webhook import WebhookConnector
 try:
     from core.log import get_logger  # type: ignore
 except Exception:  # noqa: BLE001
+
     def get_logger(name: str) -> logging.Logger:
         return logging.getLogger(name)
 
+
 logger = get_logger("ingest.router")
 
-router = APIRouter(prefix="/api/v1/ingest", tags=["ingest"])
+router = APIRouter(prefix="/ingest", tags=["ingest"])
 
 # A shared webhook connector used for status/metrics reporting. The actual
 # request handling stays in this router because FastAPI owns the HTTP layer.
@@ -51,6 +54,7 @@ def _get_webhook_connector(service: IngestService) -> WebhookConnector:
     """
     global _webhook_connector
     if _webhook_connector is None:
+
         async def _handler(env: dict[str, Any]) -> None:
             svc = get_ingest_service()
             await svc.accept(
@@ -138,7 +142,10 @@ async def webhook(
     connector = _get_webhook_connector(service)
     try:
         record = await service.accept(
-            source=source, raw=raw, meta=meta, trace_id=trace_id,
+            source=source,
+            raw=raw,
+            meta=meta,
+            trace_id=trace_id,
         )
     except PayloadTooLargeError as exc:
         connector.status.failed_total += 1
@@ -184,9 +191,10 @@ async def connectors(
     statuses.append(wc.status.to_dict())
     try:
         from app.ingest.syslog_server import get_syslog_connector
+
         sc = get_syslog_connector()
         if sc is not None:
             statuses.append(sc.status.to_dict())
-    except Exception:  # noqa: BLE001
+    except (ImportError, AttributeError, TypeError):
         pass
     return statuses

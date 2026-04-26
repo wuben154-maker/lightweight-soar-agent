@@ -5,9 +5,10 @@ connector exists so that webhook-sourced alerts share the same
 BaseConnector lifecycle, metrics, and status reporting as socket-based
 connectors (Syslog, etc.).
 """
+
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from connectors.base import BaseConnector, ConnectorState
 
@@ -26,7 +27,7 @@ class WebhookConnector(BaseConnector):
         source: str,
         raw: Any,
         *,
-        meta: Optional[dict[str, Any]] = None,
+        meta: dict[str, Any] | None = None,
     ) -> None:
         """Called by the HTTP route for each incoming webhook."""
         merged_meta = {"sub_source": source, **(meta or {})}

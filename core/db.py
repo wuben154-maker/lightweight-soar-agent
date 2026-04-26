@@ -22,6 +22,8 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy import create_engine, Engine
+from sqlalchemy.orm import sessionmaker, Session
 
 from core.config import get_settings
 from core.exceptions import DatabaseError
@@ -37,6 +39,8 @@ _logger = get_logger(__name__)
 
 _engine: AsyncEngine | None = None
 _sessionmaker: async_sessionmaker[AsyncSession] | None = None
+_sync_engine: "Engine" | None = None
+_sync_sessionmaker: "sessionmaker[Session]" | None = None
 
 
 def _resolve_dsn() -> str:
@@ -91,6 +95,45 @@ def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
     return _sessionmaker
 
 
+def _resolve_sync_dsn() -> str:
+    """将 asyncpg DSN 转换为 psycopg2 DSN（归档脚本同步调用）。"""
+    dsn = _resolve_dsn()
+    return dsn.replace("+asyncpg", "")
+
+
+def _create_sync_engine() -> "Engine":
+    """创建同步 Engine（归档脚本专用，不使用连接池复用）。"""
+    return create_engine(
+        _resolve_sync_dsn(),
+        echo=False,
+        pool_size=2,
+        max_overflow=3,
+        pool_recycle=300,
+        pool_pre_ping=True,
+    )
+
+
+def get_sync_engine() -> "Engine":
+    """返回全局同步 Engine（懒加载单例）。"""
+    global _sync_engine, _sync_sessionmaker
+    if _sync_engine is None:
+        _sync_engine = _create_sync_engine()
+        _sync_sessionmaker = sessionmaker(
+            _sync_engine,
+            expire_on_commit=False,
+            autoflush=False,
+        )
+    return _sync_engine
+
+
+def get_sync_sessionmaker() -> "sessionmaker[Session]":
+    """返回同步 Session 工厂（归档脚本用）。"""
+    if _sync_sessionmaker is None:
+        get_sync_engine()
+    assert _sync_sessionmaker is not None
+    return _sync_sessionmaker
+
+
 async def dispose_engine() -> None:
     """销毁全局 Engine（关闭连接池）。应在应用关闭时调用。"""
     global _engine, _sessionmaker
@@ -99,6 +142,16 @@ async def dispose_engine() -> None:
         _engine = None
         _sessionmaker = None
         _logger.info("database engine disposed")
+
+
+def dispose_sync_engine() -> None:
+    """销毁全局同步 Engine（归档任务结束时调用）。"""
+    global _sync_engine, _sync_sessionmaker
+    if _sync_engine is not None:
+        _sync_engine.dispose()
+        _sync_engine = None
+        _sync_sessionmaker = None
+        _logger.info("sync database engine disposed")
 
 
 @asynccontextmanager
@@ -165,4 +218,7 @@ __all__ = [
     "get_session",
     "healthcheck",
     "refresh_pool_metrics",
+    "get_sync_engine",
+    "get_sync_sessionmaker",
+    "dispose_sync_engine",
 ]

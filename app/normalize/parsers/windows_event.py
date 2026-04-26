@@ -1,8 +1,9 @@
 """Windows Event parser (Event IDs 4624, 4625, 4672, 4688)."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 from app.normalize.field_mapper import (
     DeviceType,
@@ -16,10 +17,10 @@ _SUPPORTED_EVENT_IDS = {"4624", "4625", "4672", "4688"}
 
 # Default severity mapping per event ID.
 _EVENT_SEVERITY = {
-    "4624": Severity.LOW,       # successful logon
-    "4625": Severity.MEDIUM,    # failed logon
-    "4672": Severity.HIGH,      # special privileges assigned
-    "4688": Severity.LOW,       # process creation
+    "4624": Severity.LOW,  # successful logon
+    "4625": Severity.MEDIUM,  # failed logon
+    "4672": Severity.HIGH,  # special privileges assigned
+    "4688": Severity.LOW,  # process creation
 }
 
 _EVENT_CATEGORY = {
@@ -47,7 +48,7 @@ class WindowsEventParser(BaseParser):
         payload: dict[str, Any],
         *,
         source: str,
-        raw_payload: Optional[dict[str, Any]] = None,
+        raw_payload: dict[str, Any] | None = None,
     ) -> ParseResult:
         errors: list[str] = []
         if not isinstance(payload, dict):
@@ -119,14 +120,14 @@ class WindowsEventParser(BaseParser):
         return ParseResult(alert=alert, errors=errors)
 
 
-def _extract_event_id(payload: dict[str, Any]) -> Optional[str]:
+def _extract_event_id(payload: dict[str, Any]) -> str | None:
     v = payload.get("event_id") or payload.get("EventID") or payload.get("eventid")
     if v is None:
         return None
     return str(v).strip()
 
 
-def _opt_str(v: Any) -> Optional[str]:
+def _opt_str(v: Any) -> str | None:
     if v is None or v == "":
         return None
     return str(v)

@@ -10,6 +10,8 @@ import smtplib
 from email.mime.text import MIMEText
 from typing import Any
 
+import httpx
+
 from .base import (
     Action,
     ActionType,
@@ -44,13 +46,31 @@ class SMTPSender:
 
 
 class WeChatSender:
-    def __init__(self, webhook_url: str):
+    """企业微信 Webhook 发送器。使用 httpx.AsyncClient POST 到 webhook_url。"""
+
+    def __init__(self, webhook_url: str, timeout: float = 10.0):
         self.webhook_url = webhook_url
+        self.timeout = timeout
+        self._client: httpx.AsyncClient | None = None
+
+    async def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=self.timeout)
+        return self._client
 
     async def send(self, content: str) -> bool:
-        # 实际部署使用 httpx.AsyncClient POST
-        # 此处保留接口签名，测试可 Mock
-        return True
+        """POST 企微 Webhook 消息。"""
+        if not self.webhook_url:
+            return False
+        client = await self._get_client()
+        try:
+            resp = await client.post(
+                self.webhook_url,
+                json={"msgtype": "text", "text": {"content": content}},
+            )
+            return resp.status_code == 200 and resp.json().get("errcode", 0) == 0
+        except httpx.HTTPError:
+            return False
 
 
 class NotificationExecutor(BaseExecutor):

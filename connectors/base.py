@@ -11,13 +11,15 @@ the ingest service as a normalized envelope:
         "meta": {...},  # transport-level metadata (peer ip, headers, ...)
     }
 """
+
 from __future__ import annotations
 
 import abc
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any
 
 
 class ConnectorState(str, Enum):
@@ -33,8 +35,8 @@ class ConnectorStatus:
     state: ConnectorState = ConnectorState.STOPPED
     received_total: int = 0
     failed_total: int = 0
-    last_received_at: Optional[datetime] = None
-    last_error: Optional[str] = None
+    last_received_at: datetime | None = None
+    last_error: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -43,9 +45,9 @@ class ConnectorStatus:
             "state": self.state.value,
             "received_total": self.received_total,
             "failed_total": self.failed_total,
-            "last_received_at": self.last_received_at.isoformat()
-            if self.last_received_at
-            else None,
+            "last_received_at": (
+                self.last_received_at.isoformat() if self.last_received_at else None
+            ),
             "last_error": self.last_error,
             "extra": self.extra,
         }
@@ -59,7 +61,7 @@ class BaseConnector(abc.ABC):
 
     name: str = "base"
 
-    def __init__(self, handler: HandlerType, *, name: Optional[str] = None) -> None:
+    def __init__(self, handler: HandlerType, *, name: str | None = None) -> None:
         self._handler = handler
         self.status = ConnectorStatus(name=name or self.name)
 
@@ -71,7 +73,7 @@ class BaseConnector(abc.ABC):
     async def stop(self) -> None:
         """Stop receiving alerts and release resources."""
 
-    async def _emit(self, raw: Any, *, meta: Optional[dict[str, Any]] = None) -> None:
+    async def _emit(self, raw: Any, *, meta: dict[str, Any] | None = None) -> None:
         """Forward a received payload to the handler. Never raises."""
         envelope = {
             "source": self.status.name,

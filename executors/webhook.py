@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import httpx
+
 from .base import (
     Action,
     ActionType,
@@ -20,6 +22,15 @@ from .base import (
 class HTTPClient:
     """HTTP 调用抽象。生产使用 httpx.AsyncClient，测试可 Mock。"""
 
+    def __init__(self, timeout: float = 10.0) -> None:
+        self.timeout = timeout
+        self._client: httpx.AsyncClient | None = None
+
+    async def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=self.timeout)
+        return self._client
+
     async def request(
         self,
         method: str,
@@ -28,7 +39,19 @@ class HTTPClient:
         body: Any | None = None,
         timeout: float = 10.0,
     ) -> tuple[int, str]:
-        return 200, "ok"
+        client = await self._get_client()
+        try:
+            response = await client.request(
+                method=method,
+                url=url,
+                headers=headers,
+                content=body.encode("utf-8") if isinstance(body, str) else body,
+            )
+            return response.status_code, response.text
+        except httpx.TimeoutException:
+            return 408, "Request timeout"
+        except httpx.RequestError as e:
+            return 0, str(e)
 
 
 class WebhookExecutor(BaseExecutor):

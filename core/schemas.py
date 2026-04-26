@@ -14,7 +14,6 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
-    JSON,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -28,7 +27,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import INET, JSONB, UUID as PGUUID
+from sqlalchemy.dialects.postgresql import INET, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -74,9 +74,7 @@ class RawAlertORM(Base):
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), default=uuid4)
     source: Mapped[str] = mapped_column(String(128), nullable=False)
-    timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow, index=True
@@ -98,16 +96,12 @@ class NormalizedAlertORM(Base):
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), default=uuid4)
-    raw_alert_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), nullable=True
-    )
+    raw_alert_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
     source: Mapped[str] = mapped_column(String(128), nullable=False)
     device_type: Mapped[str] = mapped_column(String(32), nullable=False)
     vendor: Mapped[str | None] = mapped_column(String(128))
     original_alert_id: Mapped[str | None] = mapped_column(String(256))
-    timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     hostname: Mapped[str | None] = mapped_column(String(255))
     username: Mapped[str | None] = mapped_column(String(128))
     src_ip: Mapped[str | None] = mapped_column(INET)
@@ -115,9 +109,7 @@ class NormalizedAlertORM(Base):
     threat_category: Mapped[str | None] = mapped_column(String(128))
     severity: Mapped[str] = mapped_column(String(16), nullable=False)
     rule_name: Mapped[str | None] = mapped_column(String(255))
-    raw_payload: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, default=dict
-    )
+    raw_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
@@ -128,13 +120,9 @@ class NormalizedAlertORM(Base):
 # --------------------------------------------------------------------- #
 class SecurityIncidentORM(Base, _TimestampMixin):
     __tablename__ = "security_incidents"
-    __table_args__ = (
-        Index("ix_incidents_status_severity", "status", "severity"),
-    )
+    __table_args__ = (Index("ix_incidents_status_severity", "status", "severity"),)
 
-    id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), primary_key=True, default=uuid4
-    )
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     severity: Mapped[str] = mapped_column(String(16), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="open")
@@ -153,9 +141,7 @@ class ApprovalTaskORM(Base, _TimestampMixin):
         Index("ix_approval_incident", "incident_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), primary_key=True, default=uuid4
-    )
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     incident_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey("security_incidents.id", ondelete="CASCADE"),
@@ -207,9 +193,7 @@ class RuleMetricORM(Base, _TimestampMixin):
     rule_id: Mapped[str] = mapped_column(String(128), nullable=False)
     date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     hit_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    false_positive_count: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0
-    )
+    false_positive_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     avg_confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
 
 
@@ -237,9 +221,7 @@ class ExecutionHistoryORM(Base, _TimestampMixin):
         Index("ix_exec_status", "status"),
     )
 
-    id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), primary_key=True, default=uuid4
-    )
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
     incident_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey("security_incidents.id", ondelete="CASCADE"),
@@ -262,9 +244,7 @@ class ExecutionHistoryORM(Base, _TimestampMixin):
 # --------------------------------------------------------------------- #
 class ConnectorStatusORM(Base, _TimestampMixin):
     __tablename__ = "connector_status"
-    __table_args__ = (
-        UniqueConstraint("source_name", name="uq_connector_source_name"),
-    )
+    __table_args__ = (UniqueConstraint("source_name", name="uq_connector_source_name"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     source_name: Mapped[str] = mapped_column(String(128), nullable=False)

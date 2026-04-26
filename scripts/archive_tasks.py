@@ -14,6 +14,7 @@
 独立运行（备用方案）：
     python -m scripts.archive_tasks --run-once
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,10 +24,12 @@ import logging
 import os
 import signal
 import sys
-import time
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
+
+from sqlalchemy import PrimaryKeyConstraint
 
 logger = logging.getLogger("soar.archive")
 
@@ -43,32 +46,55 @@ def _get_env_int(key: str, default: int) -> int:
 
 
 RETENTION = {
-    "raw_alerts":        _get_env_int("RETENTION_RAW_ALERTS_DAYS", 30),
+    "raw_alerts": _get_env_int("RETENTION_RAW_ALERTS_DAYS", 30),
     "normalized_alerts": _get_env_int("RETENTION_NORMALIZED_ALERTS_DAYS", 30),
-    "security_events":   _get_env_int("RETENTION_SECURITY_EVENTS_DAYS", 90),
-    "audit_log":         _get_env_int("RETENTION_AUDIT_LOG_DAYS", 365),
+    "security_incidents": _get_env_int("RETENTION_SECURITY_INCIDENTS_DAYS", 90),
+    "audit_log": _get_env_int("RETENTION_AUDIT_LOG_DAYS", 365),
 }
 ARCHIVE_DIR = Path(os.getenv("ARCHIVE_DIR", "/data/archives"))
 
 
 # --------------------------- 数据访问（尽量解耦） ---------------------------
 
-def _iter_rows_to_archive(session, model, time_field: str, cutoff: datetime, batch: int = 5000) -> Iterable[dict[str, Any]]:
-    """按游标分批读取待归档记录。"""
-    last_id = 0
+
+def _iter_rows_to_archive(
+    session, model, time_field: str, cutoff: datetime, batch: int = 5000
+) -> Iterable[dict[str, Any]]:
+    """按游标分批读取待归档记录。
+
+    处理单主键和复合主键表。对复合主键表（如 raw_alerts、normalized_alerts），
+    游标为 (id, timestamp)。
+    """
+    # 检测是否为复合主键（通过 __table_args__ 中的 PrimaryKeyConstraint）
+    pk_cols: tuple[str, ...] = ()
+    for arg in getattr(model, "__table_args__", ()):
+        if isinstance(arg, PrimaryKeyConstraint):
+            pk_cols = tuple(c.name for c in arg.columns)
+            break
+    if not pk_cols:
+        # 回退：尝试 model.__table__.primary_key
+        try:
+            pk_cols = tuple(c.name for c in model.__table__.primary_key.columns)
+        except Exception:
+            pk_cols = ("id",)
+
+    last_cursor: tuple[Any, ...] | None = None
     while True:
-        q = (
-            session.query(model)
-            .filter(getattr(model, time_field) < cutoff)
-            .filter(model.id > last_id)
-            .order_by(model.id.asc())
-            .limit(batch)
-        )
+        q = session.query(model).filter(getattr(model, time_field) < cutoff)
+        if last_cursor is not None:
+            # 动态构建 > 游标条件
+            if len(pk_cols) == 1:
+                q = q.filter(getattr(model, pk_cols[0]) > last_cursor[0])
+            else:
+                for i, col in enumerate(pk_cols):
+                    if i < len(last_cursor):
+                        q = q.filter(getattr(model, col) > last_cursor[i])
+        q = q.order_by(*[getattr(model, c).asc() for c in pk_cols]).limit(batch)
         rows = q.all()
         if not rows:
             break
         for row in rows:
-            last_id = row.id
+            last_cursor = tuple(getattr(row, c) for c in pk_cols)
             yield _model_to_dict(row)
         session.expire_all()
 
@@ -92,7 +118,8 @@ def _delete_before(session, model, time_field: str, cutoff: datetime) -> int:
 
 # --------------------------- 任务实现 ---------------------------
 
-def archive_audit_log(session, model, time_field: str = "created_at") -> dict[str, Any]:
+
+def archive_audit_log(session, model, time_field: str = "timestamp") -> dict[str, Any]:
     cutoff = _utcnow() - timedelta(days=RETENTION["audit_log"])
     date_str = cutoff.strftime("%Y%m%d")
     target_dir = ARCHIVE_DIR / cutoff.strftime("%Y") / cutoff.strftime("%m")
@@ -118,42 +145,55 @@ def archive_audit_log(session, model, time_field: str = "created_at") -> dict[st
     deleted = _delete_before(session, model, time_field, cutoff)
     logger.info(
         "audit_log archived",
-        extra={"archived": count, "deleted": deleted, "path": str(target),
-               "raw_bytes": raw_bytes, "compressed_bytes": compressed,
-               "ratio": round(ratio, 4)},
+        extra={
+            "archived": count,
+            "deleted": deleted,
+            "path": str(target),
+            "raw_bytes": raw_bytes,
+            "compressed_bytes": compressed,
+            "ratio": round(ratio, 4),
+        },
     )
-    return {"archived": count, "deleted": deleted, "path": str(target),
-            "compression_ratio": ratio}
+    return {"archived": count, "deleted": deleted, "path": str(target), "compression_ratio": ratio}
 
 
-def purge_table(session, model, retention_days: int, time_field: str = "created_at") -> dict[str, Any]:
+def purge_table(
+    session, model, retention_days: int, time_field: str = "created_at"
+) -> dict[str, Any]:
     cutoff = _utcnow() - timedelta(days=retention_days)
     deleted = _delete_before(session, model, time_field, cutoff)
-    logger.info("purged", extra={"table": model.__tablename__, "deleted": deleted,
-                                 "retention_days": retention_days})
+    logger.info(
+        "purged",
+        extra={"table": model.__tablename__, "deleted": deleted, "retention_days": retention_days},
+    )
     return {"table": model.__tablename__, "deleted": deleted}
 
 
 def run_archive_once() -> dict[str, Any]:
     """执行一次完整归档流程。"""
     try:
-        from core.db import session_scope  # type: ignore
-        from core.models import (  # type: ignore
-            AuditLog,
-            NormalizedAlert,
-            RawAlert,
-            SecurityEvent,
+        from core.db import get_sync_sessionmaker  # type: ignore
+        from core.schemas import (  # type: ignore
+            AuditLogORM,
+            NormalizedAlertORM,
+            RawAlertORM,
+            SecurityIncidentORM,
         )
     except Exception as exc:
         logger.warning("archive skipped: models unavailable (%s)", exc)
         return {"skipped": True, "reason": str(exc)}
 
     report: dict[str, Any] = {}
-    with session_scope() as session:
-        report["raw_alerts"] = purge_table(session, RawAlert, RETENTION["raw_alerts"])
-        report["normalized_alerts"] = purge_table(session, NormalizedAlert, RETENTION["normalized_alerts"])
-        report["security_events"] = purge_table(session, SecurityEvent, RETENTION["security_events"])
-        report["audit_log"] = archive_audit_log(session, AuditLog)
+    maker = get_sync_sessionmaker()
+    with maker() as session:
+        report["raw_alerts"] = purge_table(session, RawAlertORM, RETENTION["raw_alerts"])
+        report["normalized_alerts"] = purge_table(
+            session, NormalizedAlertORM, RETENTION["normalized_alerts"]
+        )
+        report["security_incidents"] = purge_table(
+            session, SecurityIncidentORM, RETENTION["security_incidents"]
+        )
+        report["audit_log"] = archive_audit_log(session, AuditLogORM)
     return report
 
 
@@ -189,29 +229,25 @@ def run_auto_rollback_check() -> dict[str, Any]:
 def run_partition_maintenance() -> dict[str, Any]:
     """按月预创建下月分区。
 
-    优先调用 `core.db.partitions.ensure_next_month_partitions()`；
-    缺失时退回通用 SQL：为配置的分区父表创建 `{parent}_pYYYYMM` 子分区。
+    退回通用 SQL：为配置的分区父表创建 `{parent}_pYYYYMM` 子分区。
+    使用同步会话以兼容 APScheduler 调度（APScheduler 调用同步函数）。
     """
-    try:
-        from core.db.partitions import ensure_next_month_partitions  # type: ignore
-        report = ensure_next_month_partitions()
-        logger.info("partition maintenance done", extra={"report": report})
-        return {"ok": True, "result": report}
-    except Exception as exc:
-        logger.debug("partitions module unavailable, fallback SQL (%s)", exc)
-
     try:
         from sqlalchemy import text  # type: ignore
 
-        from core.db import session_scope  # type: ignore
+        from core.db import get_sync_sessionmaker  # type: ignore
     except Exception as exc:
         logger.info("partition maintenance skipped: %s", exc)
         return {"skipped": True, "reason": str(exc)}
 
-    tables = [t.strip() for t in os.getenv(
-        "PARTITION_PARENT_TABLES",
-        "raw_alerts,normalized_alerts,security_events,audit_log",
-    ).split(",") if t.strip()]
+    tables = [
+        t.strip()
+        for t in os.getenv(
+            "PARTITION_PARENT_TABLES",
+            "raw_alerts,normalized_alerts,security_incidents,audit_logs",
+        ).split(",")
+        if t.strip()
+    ]
 
     now = _utcnow()
     year = now.year + (1 if now.month == 12 else 0)
@@ -223,7 +259,8 @@ def run_partition_maintenance() -> dict[str, Any]:
     suffix = start.strftime("%Y%m")
 
     created: list[str] = []
-    with session_scope() as session:
+    maker = get_sync_sessionmaker()
+    with maker() as session:
         for parent in tables:
             child = f"{parent}_p{suffix}"
             sql = (
@@ -251,28 +288,41 @@ def _build_jobs(sched: Any) -> None:
     sched.add_job(
         run_rule_metrics_once,
         CronTrigger.from_crontab(os.getenv("SCHEDULE_RULE_METRICS", "0 2 * * *")),
-        id="rule_metrics", max_instances=1, coalesce=True, replace_existing=True,
+        id="rule_metrics",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
     )
     sched.add_job(
         run_partition_maintenance,
         CronTrigger.from_crontab(os.getenv("SCHEDULE_PARTITION_MAINTENANCE", "15 2 * * *")),
-        id="partition_maintenance", max_instances=1, coalesce=True, replace_existing=True,
+        id="partition_maintenance",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
     )
     sched.add_job(
         run_archive_once,
         CronTrigger.from_crontab(os.getenv("SCHEDULE_DATA_ARCHIVE", "0 3 * * *")),
-        id="data_archive", max_instances=1, coalesce=True, replace_existing=True,
+        id="data_archive",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
     )
     sched.add_job(
         run_auto_rollback_check,
         CronTrigger.from_crontab(os.getenv("SCHEDULE_AUTO_ROLLBACK_CHECK", "*/5 * * * *")),
-        id="auto_rollback_check", max_instances=1, coalesce=True, replace_existing=True,
+        id="auto_rollback_check",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
     )
 
 
 def build_scheduler():
     """独立 CLI 使用的阻塞式调度器。"""
     from apscheduler.schedulers.blocking import BlockingScheduler  # type: ignore
+
     sched = BlockingScheduler(timezone=os.getenv("TZ", "Asia/Shanghai"))
     _build_jobs(sched)
     return sched
@@ -316,15 +366,14 @@ def shutdown_background_scheduler() -> None:
 def main() -> int:
     try:
         from app.observability.logging import configure_logging
+
         configure_logging()
     except Exception:
         logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 
     parser = argparse.ArgumentParser(prog="archive_tasks")
-    parser.add_argument("--run-once", action="store_true",
-                        help="立即执行归档一次后退出")
-    parser.add_argument("--rule-metrics", action="store_true",
-                        help="立即执行规则指标计算后退出")
+    parser.add_argument("--run-once", action="store_true", help="立即执行归档一次后退出")
+    parser.add_argument("--rule-metrics", action="store_true", help="立即执行规则指标计算后退出")
     args = parser.parse_args()
 
     if args.run_once:

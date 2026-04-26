@@ -4,6 +4,7 @@
 默认 RATE_LIMIT_PER_MINUTE=100；超限返回 429 并带 Retry-After。
 未配置 Redis 时退回到进程内内存计数（单进程场景可用；多 worker 建议启用 Redis）。
 """
+
 from __future__ import annotations
 
 import os
@@ -56,8 +57,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         allowed, retry = self._memory.hit(key, time.monotonic())
         if not allowed:
             return JSONResponse(
-                {"code": 429, "msg": "rate_limit_exceeded",
-                 "data": {"retry_after": retry, "limit_per_minute": self.limit}},
+                {
+                    "code": 429,
+                    "msg": "rate_limit_exceeded",
+                    "data": {"retry_after": retry, "limit_per_minute": self.limit},
+                },
                 status_code=429,
                 headers={"Retry-After": str(retry)},
             )

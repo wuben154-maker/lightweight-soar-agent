@@ -87,6 +87,7 @@ export const api = {
 
   incidents: (params) => request('/incidents', { params }),
   incident: (id) => request(`/incidents/${id}`),
+  incidentAlerts: (id) => request(`/incidents/${id}/alerts`),
 
   approvals: (params) => request('/approvals', { params }),
   decide: (ids, decision, comment = '') => request('/approvals/decide', { method: 'POST', body: { ids, decision, comment } }),
