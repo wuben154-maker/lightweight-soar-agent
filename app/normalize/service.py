@@ -28,6 +28,7 @@ from app.normalize.field_mapper import (
 from app.normalize.parsers.base import BaseParser, ParseResult
 from app.normalize.parsers.edr import EDRParser
 from app.normalize.parsers.firewall import FirewallParser
+from app.normalize.parsers.syslog import SyslogParser
 from app.normalize.parsers.windows_event import WindowsEventParser
 
 try:
@@ -56,9 +57,10 @@ class NormalizeService:
         ]
         self._fallback = PassThroughAdapter()
         self._parsers: list[BaseParser] = parsers or [
-            WindowsEventParser(),
-            FirewallParser(),
-            EDRParser(),
+            SyslogParser(),        #优先匹配 syslog 格式（rfc5424/rfc3164/cef）
+            WindowsEventParser(),  #Windows 事件
+            FirewallParser(),      #防火墙
+            EDRParser(),           #EDR
         ]
         self._sink = sink
         self.normalized: list[NormalizedAlert] = []  # in-memory sink for dev/tests

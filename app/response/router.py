@@ -7,6 +7,7 @@
 - GET  /api/v1/approvals/templates
 - POST /api/v1/executions/{execution_id}/rollback
 - GET  /api/v1/suggested_actions
+- POST /api/v1/actions/execute
 """
 
 from __future__ import annotations
@@ -18,28 +19,34 @@ from core.models import (
     ApproveRequest,
     BatchApprovalRequest,
     ExecutionModeRequest,
+    ActionTypeEnum,
 )
+from executors.base import Action
 
 from .approval_service import ApprovalService
 from .dry_run import DryRunManager
 from .rollback_manager import RollbackManager
+from .service import ResponseService
 
 # ── 单例容器 ──
 # 生产环境由 FastAPI Depends 注入；此处保留默认访问器便于单测。
 _APPROVAL_SERVICE: ApprovalService | None = None
 _DRY_RUN: DryRunManager | None = None
 _ROLLBACK: RollbackManager | None = None
+_RESPONSE_SERVICE: ResponseService | None = None
 
 
 def set_singletons(
     approval: ApprovalService,
     dry_run: DryRunManager,
     rollback: RollbackManager,
+    response_service: ResponseService | None = None,
 ) -> None:
-    global _APPROVAL_SERVICE, _DRY_RUN, _ROLLBACK
+    global _APPROVAL_SERVICE, _DRY_RUN, _ROLLBACK, _RESPONSE_SERVICE
     _APPROVAL_SERVICE = approval
     _DRY_RUN = dry_run
     _ROLLBACK = rollback
+    _RESPONSE_SERVICE = response_service
 
 
 def get_approval_service() -> ApprovalService:
@@ -58,6 +65,12 @@ def get_rollback() -> RollbackManager:
     if _ROLLBACK is None:
         raise HTTPException(status_code=503, detail="rollback manager not ready")
     return _ROLLBACK
+
+
+def get_response_service() -> ResponseService:
+    if _RESPONSE_SERVICE is None:
+        raise HTTPException(status_code=503, detail="response service not ready")
+    return _RESPONSE_SERVICE
 
 
 router = APIRouter(prefix="/api/v1", tags=["response"])
@@ -156,3 +169,66 @@ async def list_suggested(
 ):
     items = dry.list_suggestions(incident_id=incident_id, limit=limit)
     return {"code": 200, "msg": "ok", "data": [s.model_dump(mode="json") for s in items]}
+
+
+class ExecuteActionRequest:
+    """动作执行请求（内部构造，不走 schema 避免循环依赖）。"""
+    def __init__(
+        self,
+        action_type: str,
+        target: str,
+        incident_id: str | None = None,
+        suggestion_id: str | None = None,
+        requester: str = "ui",
+    ):
+        self.action_type = action_type
+        self.target = target
+        self.incident_id = incident_id
+        self.suggestion_id = suggestion_id
+        self.requester = requester
+
+
+@router.post("/actions/execute")
+async def execute_action(
+    req: ExecuteActionRequest,
+    svc: ResponseService = Depends(get_response_service),
+):
+    """UI 触发动作执行入口。"""
+    try:
+        action_type = ActionTypeEnum(req.action_type)
+    except ValueError:
+        raise HTTPException(400, detail=f"unknown action_type: {req.action_type}")
+
+    action = Action(
+        action_id=f"ui-{req.suggestion_id or ''}",
+        action_type=action_type,
+        target=req.target,
+        incident_id=req.incident_id,
+        requester=req.requester,
+        severity="medium",
+        destructive=False,
+    )
+
+    result = await svc.dispatch(action)
+    status = result.get("status", "unknown")
+
+    if status == "blocked":
+        raise HTTPException(422, detail=result.get("reason", "action blocked"))
+    if status == "pending_approval":
+        task = result["approval"]
+        return {
+            "code": 200,
+            "msg": "pending_approval",
+            "data": {"approval_id": task.approval_id, "status": "pending_approval"},
+        }
+
+    # dry_run or success
+    exec_result = result.get("result")
+    return {
+        "code": 200,
+        "msg": "ok",
+        "data": {
+            "status": status,
+            "execution_id": exec_result.execution_id if exec_result else None,
+        },
+    }

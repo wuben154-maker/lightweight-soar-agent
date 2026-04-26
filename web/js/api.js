@@ -109,6 +109,12 @@ export const api = {
   debugReplay: (alert, rules) => request('/debug/replay', { method: 'POST', body: { alert, rules } }),
   debugRuleTest: (rule, samples) => request('/debug/rule-test', { method: 'POST', body: { rule, samples } }),
   debugSamples: () => request('/debug/sample-payloads'),
+
+  // 响应动作
+  suggestedActions: (incident_id) => request('/suggested_actions', { params: { incident_id } }),
+  executionMode: () => request('/config/execution_mode'),
+  setExecutionMode: (mode) => request('/config/execution_mode', { method: 'POST', body: { mode, operator: auth.getUser()?.name || 'admin' } }),
+  rollbackExecution: (execution_id) => request(`/executions/${execution_id}/rollback`, { method: 'POST' }),
 };
 
 // 格式化工具

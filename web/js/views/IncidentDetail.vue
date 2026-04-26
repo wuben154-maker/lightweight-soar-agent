@@ -39,6 +39,11 @@
             <template #default="s">{{ fmt.ts(s.row.timestamp) }}</template>
           </el-table-column>
         </el-table>
+
+        <!-- 响应动作面板 -->
+        <div class="panel" style="margin-top:16px;">
+          <ResponseActions :incident-id="incident.id" />
+        </div>
       </div>
     </template>
     <el-empty v-else description="事件不存在或已删除" />
@@ -49,8 +54,10 @@
 import { ref, onMounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
 import { useRoute } from 'https://unpkg.com/vue-router@3/dist/vue-router.esm-browser.js';
 import { api, fmt } from '/static/js/api.js';
+import ResponseActions from '/static/js/views/ResponseActions.vue';
 
 export default {
+  components: { ResponseActions },
   setup() {
     const route = useRoute();
     const incident = ref(null);

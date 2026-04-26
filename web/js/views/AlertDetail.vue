@@ -57,6 +57,11 @@
           </div>
         </el-col>
       </el-row>
+
+      <!-- 响应动作面板 -->
+      <div class="panel" style="margin-top:16px;">
+        <ResponseActions :incident-id="alert.incident_id" />
+      </div>
     </template>
     <el-empty v-else description="告警不存在或已删除" />
   </soar-layout>
@@ -66,8 +71,10 @@
 import { ref, onMounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
 import { useRoute } from 'https://unpkg.com/vue-router@3/dist/vue-router.esm-browser.js';
 import { api, fmt } from '/static/js/api.js';
+import ResponseActions from '/static/js/views/ResponseActions.vue';
 
 export default {
+  components: { ResponseActions },
   setup() {
     const route = useRoute();
     const alert = ref(null);

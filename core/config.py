@@ -101,6 +101,15 @@ class Settings(BaseSettings):
     )
 
     # --------------------------------------------------------------------- #
+    # Redis（降噪关联引擎持久化）
+    # --------------------------------------------------------------------- #
+    redis_url: str = Field(
+        default="redis://localhost:6379/0",
+        description="Redis 连接串（关联引擎 drafts 持久化 + 规则热更新监控）",
+    )
+    redis_max_connections: int = Field(default=20, ge=1, description="Redis 最大连接数")
+
+    # --------------------------------------------------------------------- #
     # 数据保留
     # --------------------------------------------------------------------- #
     retention_raw_days: int = Field(default=30, ge=1, description="原始告警保留天数")
