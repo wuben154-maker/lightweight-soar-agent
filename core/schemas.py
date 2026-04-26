@@ -139,19 +139,30 @@ class ApprovalTaskORM(Base, _TimestampMixin):
     __table_args__ = (
         Index("ix_approval_status", "status"),
         Index("ix_approval_incident", "incident_id"),
+        Index("ix_approval_approval_id", "approval_id", unique=True),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    approval_id: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True, index=True
+    )
     incident_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey("security_incidents.id", ondelete="CASCADE"),
         nullable=False,
     )
     action_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
+    action_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    target: Mapped[str] = mapped_column(String(512), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="Medium")
+    risk_level: Mapped[str] = mapped_column(String(16), nullable=False, default="Low")
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
-    requested_by: Mapped[str] = mapped_column(String(128), nullable=False)
+    requester: Mapped[str] = mapped_column(String(128), nullable=False)
     approver: Mapped[str | None] = mapped_column(String(128))
+    template_id: Mapped[str | None] = mapped_column(String(64))
     reason: Mapped[str | None] = mapped_column(Text)
+    comment: Mapped[str | None] = mapped_column(Text)
+    timeout_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -240,6 +251,37 @@ class ExecutionHistoryORM(Base, _TimestampMixin):
 
 
 # --------------------------------------------------------------------- #
+# 8b. 回滚候选项（P0-4 持久化）
+# --------------------------------------------------------------------- #
+class RollbackCandidateORM(Base, _TimestampMixin):
+    __tablename__ = "rollback_candidates"
+    __table_args__ = (
+        Index("ix_rollback_status", "status"),
+        Index("ix_rollback_execution_id", "execution_id", unique=True),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    execution_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    action_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    target: Mapped[str] = mapped_column(String(512), nullable=False)
+    incident_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("security_incidents.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    requester: Mapped[str | None] = mapped_column(String(128))
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    human_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_alert_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    correlated_incident: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    rolled_back: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --------------------------------------------------------------------- #
 # 9. 连接器状态
 # --------------------------------------------------------------------- #
 class ConnectorStatusORM(Base, _TimestampMixin):
@@ -318,6 +360,7 @@ __all__ = [
     "RuleMetricORM",
     "SystemConfigORM",
     "ExecutionHistoryORM",
+    "RollbackCandidateORM",
     "ConnectorStatusORM",
     "DenoiseRuleORM",
     "UserORM",

@@ -69,9 +69,8 @@ class PaloAltoAdapter(BaseAdapter):
         if not isinstance(raw, dict):
             return False
         keys = set(raw.keys())
-        # PA logs use "source" and "destination" (not "src"/"dst")
-        # and typically have "action" + either "source" or "destination"
-        if {"source", "destination", "action"} & keys:
+        # PA logs use "source"/"destination" (not "src"/"dst") - require BOTH or vendor match
+        if {"source", "destination"} & keys and "action" in keys:
             return True
         vendor = str(raw.get("vendor", "")).lower()
         return "palo" in vendor or "pan" in vendor

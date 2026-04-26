@@ -1,6 +1,7 @@
 # =============================================================================
-# SOAR Agent V1 Prometheus 告警规则
-# 【部署Agent·部署与运维】
+# SOAR Agent V1 Prometheus 告警规则（增强版）
+# 【部署Agent·部署与运维】P4-S2
+# 增强：备份失败告警 / 磁盘空间告警 / 响应超时告警 / Webhook 通知渠道
 # =============================================================================
 
 groups:
@@ -19,6 +20,8 @@ groups:
         annotations:
           summary: "SOAR 应用服务不可用"
           description: "SOAR App 服务已宕机超过 1 分钟"
+          # Webhook 通知配置（通过 Prometheus Alertmanager 处理）
+          runbook_url: "https://docs.soar-agent.example/runbook/app-down"
 
       - alert: SoarSchedulerDown
         expr: up{job="soar-scheduler"} == 0
@@ -54,6 +57,16 @@ groups:
           summary: "SOAR API 严重高延迟"
           description: "端点 {{ $labels.endpoint }} P95 延迟超过 10 秒（当前: {{ $value | humanizeDuration }}）"
 
+      # P4-S2 新增：响应超时告警
+      - alert: SoarApiTimeoutRate
+        expr: sum(rate(http_requests_total{status="504"}[5m])) / sum(rate(http_requests_total[5m])) > 0.02
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR API 超时率过高"
+          description: "HTTP 504 网关超时率 {{ $value | humanizePercentage }} > 2%"
+
   # ---------------------------------------------------------------------------
   # 数据库连接池告警
   # ---------------------------------------------------------------------------
@@ -77,6 +90,83 @@ groups:
         annotations:
           summary: "SOAR 数据库等待队列过长"
           description: "等待队列长度 {{ $value }} > 5，可能存在连接泄漏"
+
+      # P4-S2 新增：数据库慢查询告警
+      - alert: SoarDbSlowQuery
+        expr: histogram_quantile(0.95, sum by (le) (rate(db_query_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 数据库慢查询"
+          description: "P95 查询时间超过 1 秒（当前: {{ $value | humanizeDuration }}）"
+
+  # ---------------------------------------------------------------------------
+  # 备份告警（P4-S2 新增）
+  # ---------------------------------------------------------------------------
+  - name: soar_backup
+    interval: 60s
+    rules:
+      - alert: SoarBackupFailed
+        expr: backup_last_run_status == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR 数据库备份失败"
+          description: "上次备份任务执行失败，请检查备份脚本日志"
+          runbook_url: "https://docs.soar-agent.example/runbook/backup-failed"
+
+      - alert: SoarBackupMissing
+        expr: time() - backup_last_success_timestamp > 86400 * 2
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR 数据库备份缺失"
+          description: "超过 2 天没有成功的数据库备份"
+
+      - alert: SoarBackupChecksumMismatch
+        expr: backup_checksum_valid == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR 备份校验失败"
+          description: "备份文件校验和不匹配，可能存在数据损坏或篡改"
+
+  # ---------------------------------------------------------------------------
+  # 磁盘空间告警（P4-S2 新增）
+  # ---------------------------------------------------------------------------
+  - name: soar_disk
+    interval: 60s
+    rules:
+      - alert: SoarDiskSpaceWarning
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 磁盘空间不足警告"
+          description: "根分区可用空间低于 15%（当前: {{ $value | humanizePercentage }}）"
+
+      - alert: SoarDiskSpaceCritical
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR 磁盘空间严重不足"
+          description: "根分区可用空间低于 5%（当前: {{ $value | humanizePercentage }}），服务可能崩溃"
+
+      - alert: SoarBackupDiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/data"} / node_filesystem_size_bytes{mountpoint="/data"}) < 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 备份分区空间不足"
+          description: "备份目录 /data 可用空间低于 20%，可能影响备份任务"
 
   # ---------------------------------------------------------------------------
   # 告警处理吞吐量告警
@@ -117,6 +207,16 @@ groups:
           summary: "SOAR 降噪处理耗时过长"
           description: "规则类型 {{ $labels.rule_type }} P95 处理时间超过 1 秒（当前: {{ $value | humanizeDuration }}）"
 
+      # P4-S2 新增：降噪队列积压告警
+      - alert: SoarDenoiseQueueBacklog
+        expr: denoise_queue_size > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 降噪队列积压"
+          description: "降噪队列长度 {{ $value }} > 1000，可能处理能力不足"
+
   # ---------------------------------------------------------------------------
   # 处置动作告警
   # ---------------------------------------------------------------------------
@@ -131,3 +231,62 @@ groups:
         annotations:
           summary: "SOAR 处置动作失败率过高"
           description: "处置类型 {{ $labels.action_type }} 失败率 {{ $value | humanizePercentage }} > 10%"
+
+      # P4-S2 新增：处置超时告警
+      - alert: SoarRemediationTimeout
+        expr: histogram_quantile(0.95, sum by (le, action_type) (rate(remediation_duration_seconds_bucket[5m]))) > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR 处置动作超时"
+          description: "处置类型 {{ $labels.action_type }} P95 耗时超过 30 秒（当前: {{ $value | humanizeDuration }}）"
+
+  # ---------------------------------------------------------------------------
+  # Redis 缓存告警（P4-S2 新增）
+  # ---------------------------------------------------------------------------
+  - name: soar_redis
+    interval: 30s
+    rules:
+      - alert: SoarRedisMemoryHigh
+        expr: (redis_memory_used_bytes / redis_maxmemory_bytes) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SOAR Redis 内存使用率过高"
+          description: "Redis 内存使用率 {{ $value | humanizePercentage }} > 85%，可能触发 LRU 淘汰"
+
+      - alert: SoarRedisConnectionRefused
+        expr: redis_rejected_connections_total > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SOAR Redis 连接被拒绝"
+          description: "Redis 拒绝连接数 > 0，服务可能无法正常连接缓存"
+
+# =============================================================================
+# Alertmanager Webhook 配置参考
+# =============================================================================
+# route:
+#   receiver: 'soar-webhook'
+#   routes:
+#     - match:
+#         severity: critical
+#       receiver: 'soar-critical-webhook'
+#       group_wait: 10s
+#       group_interval: 1m
+#       repeat_interval: 15m
+#
+# receivers:
+#   - name: 'soar-webhook'
+#     webhook_configs:
+#       - url: 'http://soar-app:8000/api/v1/alerts/webhook'
+#         send_resolved: true
+#   - name: 'soar-critical-webhook'
+#     webhook_configs:
+#       - url: 'http://soar-app:8000/api/v1/alerts/webhook'
+#         send_resolved: true
+#         headers:
+#           X-Alert-Severity: 'critical'

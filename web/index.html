@@ -35,6 +35,8 @@
       { path: '/connectors', component: () => import('/static/js/views/Connectors.vue'), meta: { requiresAuth: true } },
       { path: '/wizard', component: () => import('/static/js/views/Wizard.vue'), meta: { requiresAuth: true, requiresRole: 'wizard' } },
       { path: '/rule-debug', component: () => import('/static/js/views/RuleDebug.vue'), meta: { requiresAuth: true, requiresRole: 'debug_tools' } },
+      { path: '/users', component: () => import('/static/js/views/Users.vue'), meta: { requiresAuth: true, requiresRole: 'user_mgmt' } },
+      { path: '/sys-config', component: () => import('/static/js/views/SysConfig.vue'), meta: { requiresAuth: true, requiresRole: 'sys_config' } },
     ],
   });
 

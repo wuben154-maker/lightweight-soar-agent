@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -197,6 +197,46 @@ async def list_users(
 ) -> list[UserOut]:
     result = await session.execute(select(UserORM).order_by(UserORM.id))
     return [UserOut.model_validate(u) for u in result.scalars().all()]
+
+
+class UserUpdateIn(BaseModel):
+    email: str | None = Field(default=None, max_length=255)
+    role: Literal["admin", "analyst"] | None = None
+    enabled: bool | None = None
+
+
+@users_router.put("/{user_id}", response_model=UserOut)
+async def update_user(
+    user_id: int = Path(...),
+    body: UserUpdateIn = ...,
+    _admin: CurrentUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> UserOut:
+    result = await session.execute(select(UserORM).where(UserORM.id == user_id))
+    orm = result.scalar_one_or_none()
+    if orm is None:
+        raise NotFoundError("用户不存在")
+    if body.email is not None:
+        orm.email = body.email
+    if body.role is not None:
+        orm.role = body.role
+    if body.enabled is not None:
+        orm.enabled = body.enabled
+    await session.flush()
+    return UserOut.model_validate(orm)
+
+
+@users_router.delete("/{user_id}", status_code=204)
+async def delete_user(
+    user_id: int = Path(...),
+    _admin: CurrentUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    result = await session.execute(select(UserORM).where(UserORM.id == user_id))
+    orm = result.scalar_one_or_none()
+    if orm is None:
+        raise NotFoundError("用户不存在")
+    await session.delete(orm)
 
 
 __all__ = ["router", "users_router"]

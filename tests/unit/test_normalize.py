@@ -806,7 +806,7 @@ def test_normalize_service_has_paloalto_adapter() -> None:
     }
     res = svc.normalize(raw, source="pan-webhook")
     assert res.alert.vendor == "Palo Alto Networks"
-    assert res.alert.device_type.value == "firewall"
+    assert res.alert.device_type == "firewall"
 
 
 def test_normalize_service_has_checkpoint_adapter() -> None:
@@ -820,7 +820,7 @@ def test_normalize_service_has_checkpoint_adapter() -> None:
     }
     res = svc.normalize(raw, source="cp-syslog")
     assert res.alert.vendor == "Check Point"
-    assert res.alert.device_type.value == "firewall"
+    assert res.alert.device_type == "firewall"
 
 
 def test_normalize_service_syslog_parser_cef() -> None:
@@ -834,7 +834,7 @@ def test_normalize_service_syslog_parser_cef() -> None:
         "extension": {"src": "1.2.3.4", "dst": "5.6.7.8", "act": "blocked"},
     }
     res = svc.normalize(raw, source="fg-syslog")
-    assert res.alert.device_type.value == "firewall"
+    assert res.alert.device_type == "firewall"
     assert res.alert.vendor == "VendorX"
     assert res.alert.src_ip == "1.2.3.4"
     assert res.alert.action == "blocked"

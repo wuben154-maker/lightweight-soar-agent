@@ -241,6 +241,7 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "integration: integration tests")
     config.addinivalue_line("markers", "performance: performance tests")
     config.addinivalue_line("markers", "security: auth / security tests")
+    config.addinivalue_line("markers", "smoke: smoke tests — CI gate, 3-min fast path")
     config.addinivalue_line("markers", "slow: slow tests")
     config.addinivalue_line(
         "markers",

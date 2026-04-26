@@ -1,10 +1,10 @@
 # API 使用示例
 
-> 【文档Agent·API使用示例】
-> 版本：v1.0  · 日期：2026-04-25
-> 对应 P4-15 任务
+> 【文档Agent·文档】
+> 版本：v1.1  · 日期：2026-04-26
+> 涵盖：curl + Python httpx + JavaScript fetch 三种调用方式
 
-本文档提供轻量化 SOAR API 的完整使用示例，涵盖常见业务场景。
+本文档提供轻量化 SOAR API 的完整使用示例，每个核心接口均提供三种调用方式。
 
 ---
 
@@ -20,11 +20,12 @@ export SOAR_API="http://localhost:8000"
 export SOAR_API="https://soar.example.com"
 ```
 
-### 1.2 登录获取 Token
+### 1.2 登录获取 Token（三种调用方式）
+
+#### curl
 
 ```bash
-# 管理员登录
-curl -X POST "${SOAR_API}/api/v1/auth/login" \
+curl -s -X POST "${SOAR_API}/api/v1/auth/login" \
   -H "Content-Type: application/json" \
   -d '{"username": "admin", "password": "admin123"}'
 ```
@@ -33,18 +34,51 @@ curl -X POST "${SOAR_API}/api/v1/auth/login" \
 ```json
 {
   "code": 200,
-  "msg": "success",
   "data": {
     "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "token_type": "bearer",
-    "expires_in": 86400
+    "expires_in": 86400,
+    "refresh_token": "..."
   }
 }
 ```
 
-设置 Token：
-```bash
-export TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+#### Python httpx（异步）
+
+```python
+import asyncio
+import httpx
+
+async def login() -> str:
+    async with httpx.AsyncClient(base_url="http://localhost:8000") as client:
+        resp = await client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": "admin123"}
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        return data["data"]["access_token"]
+
+# 运行
+token = asyncio.run(login())
+print(f"Token: {token[:20]}...")
+```
+
+#### JavaScript fetch
+
+```javascript
+async function login() {
+  const response = await fetch('http://localhost:8000/api/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: 'admin123' })
+  });
+  if (!response.ok) throw new Error(`Login failed: ${response.status}`);
+  const data = await response.json();
+  return data.data.access_token;
+}
+
+login().then(token => console.log('Token:', token.substring(0, 20) + '...'));
 ```
 
 ---
@@ -52,6 +86,8 @@ export TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 ## 2. 认证流程
 
 ### 2.1 完整认证示例
+
+#### curl
 
 ```bash
 #!/bin/bash
@@ -79,15 +115,138 @@ curl -s -X POST "${SOAR_API}/api/v1/auth/logout" \
   -H "Authorization: Bearer ${TOKEN}" | jq .
 ```
 
+#### Python httpx（异步）
+
+```python
+import asyncio
+import httpx
+
+class SOARClient:
+    def __init__(self, base_url: str):
+        self.base_url = base_url.rstrip("/")
+        self.token: str | None = None
+
+    async def login(self, username: str, password: str) -> None:
+        async with httpx.AsyncClient(base_url=self.base_url) as client:
+            resp = await client.post(
+                "/api/v1/auth/login",
+                json={"username": username, "password": password}
+            )
+            resp.raise_for_status()
+            self.token = resp.json()["data"]["access_token"]
+
+    async def get_me(self) -> dict:
+        async with httpx.AsyncClient(base_url=self.base_url) as client:
+            resp = await client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {self.token}"}
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+    async def logout(self) -> dict:
+        async with httpx.AsyncClient(base_url=self.base_url) as client:
+            resp = await client.post(
+                "/api/v1/auth/logout",
+                headers={"Authorization": f"Bearer {self.token}"}
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+async def main():
+    client = SOARClient("http://localhost:8000")
+    await client.login("admin", "admin123")
+    me = await client.get_me()
+    print(f"Logged in as: {me['data']['username']} ({me['data']['role']})")
+    await client.logout()
+    print("Logged out")
+
+asyncio.run(main())
+```
+
+#### JavaScript fetch
+
+```javascript
+class SOARClient {
+  constructor(baseUrl) {
+    this.baseUrl = baseUrl.replace(/\/$/, '');
+    this.token = null;
+  }
+
+  async login(username, password) {
+    const resp = await fetch(`${this.baseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    if (!resp.ok) throw new Error(`Login failed: ${resp.status}`);
+    const data = await resp.json();
+    this.token = data.data.access_token;
+  }
+
+  async getMe() {
+    const resp = await fetch(`${this.baseUrl}/api/v1/auth/me`, {
+      headers: { 'Authorization': `Bearer ${this.token}` }
+    });
+    if (!resp.ok) throw new Error(`Get me failed: ${resp.status}`);
+    return resp.json();
+  }
+
+  async logout() {
+    const resp = await fetch(`${this.baseUrl}/api/v1/auth/logout`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${this.token}` }
+    });
+    if (!resp.ok) throw new Error(`Logout failed: ${resp.status}`);
+    return resp.json();
+  }
+}
+
+const client = new SOARClient('http://localhost:8000');
+await client.login('admin', 'admin123');
+const me = await client.getMe();
+console.log(`Logged in as: ${me.data.username} (${me.data.role})`);
+await client.logout();
+```
+
 ### 2.2 Token 刷新
 
+#### curl
+
 ```bash
-# 使用 refresh_token 获取新 access_token
 REFRESH_RESP=$(curl -s -X POST "${SOAR_API}/api/v1/auth/refresh" \
   -H "Content-Type: application/json" \
   -d '{"refresh_token": "your_refresh_token_here"}')
 
 echo "$REFRESH_RESP" | jq .
+```
+
+#### Python httpx
+
+```python
+async def refresh_token(refresh_token: str) -> str:
+    async with httpx.AsyncClient(base_url="http://localhost:8000") as client:
+        resp = await client.post(
+            "/api/v1/auth/refresh",
+            json={"refresh_token": refresh_token}
+        )
+        resp.raise_for_status()
+        return resp.json()["data"]["access_token"]
+```
+
+#### JavaScript fetch
+
+```javascript
+async function refreshToken(refreshToken) {
+  const resp = await fetch('http://localhost:8000/api/v1/auth/refresh', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken })
+  });
+  if (!resp.ok) throw new Error(`Refresh failed: ${resp.status}`);
+  const data = await resp.json();
+  return data.data.access_token;
+}
 ```
 
 ---
@@ -96,10 +255,10 @@ echo "$REFRESH_RESP" | jq .
 
 ### 3.1 查询告警列表
 
+#### curl
+
 ```bash
 #!/bin/bash
-# alerts_example.sh - 告警查询示例
-
 TOKEN="your_token_here"
 SOAR_API="http://localhost:8000"
 
@@ -108,45 +267,110 @@ curl -s "${SOAR_API}/api/v1/alerts?page=1&page_size=10" \
   -H "Authorization: Bearer ${TOKEN}" | jq .
 
 echo ""
-echo "=== 按严重级别过滤：High + Critical ==="
+echo "=== 按严重级别过滤 ==="
 curl -s "${SOAR_API}/api/v1/alerts?severity=High&page_size=20" \
   -H "Authorization: Bearer ${TOKEN}" | jq .
 
 echo ""
-echo "=== 按时间范围过滤（最近24小时）==="
-START_TS=$(date -d "24 hours ago" +%s)
-curl -s "${SOAR_API}/api/v1/alerts?start_ts=${START_TS}&page_size=50" \
-  -H "Authorization: Bearer ${TOKEN}" | jq .
-
-echo ""
-echo "=== 按处置状态过滤：待审批 ==="
+echo "=== 按处置状态过滤 ==="
 curl -s "${SOAR_API}/api/v1/alerts?disposition=queued&page_size=50" \
   -H "Authorization: Bearer ${TOKEN}" | jq .
 
 echo ""
-echo "=== 全文搜索 ==="
-curl -s "${SOAR_API}/api/v1/alerts?q=malware&page_size=20" \
+echo "=== 按源过滤 ==="
+curl -s "${SOAR_API}/api/v1/alerts?source=mde&page_size=20" \
   -H "Authorization: Bearer ${TOKEN}" | jq .
+```
 
-echo ""
-echo "=== 按源和数据类型过滤 ==="
-curl -s "${SOAR_API}/api/v1/alerts?source=mde&device_type=EDR&page_size=20" \
-  -H "Authorization: Bearer ${TOKEN}" | jq .
+#### Python httpx
+
+```python
+import asyncio
+import httpx
+
+async def get_alerts(
+    token: str,
+    severity: str | None = None,
+    disposition: str | None = None,
+    page: int = 1,
+    page_size: int = 50
+) -> dict:
+    async with httpx.AsyncClient(base_url="http://localhost:8000") as client:
+        params = {"page": page, "page_size": page_size}
+        if severity:
+            params["severity"] = severity
+        if disposition:
+            params["disposition"] = disposition
+        resp = await client.get(
+            "/api/v1/alerts",
+            params=params,
+            headers={"Authorization": f"Bearer {token}"}
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+async def main():
+    # 先登录获取 token
+    token = "your_token_here"
+    alerts = await get_alerts(token, severity="High", page_size=20)
+    print(f"High 告警总数: {alerts['data']['total']}")
+
+asyncio.run(main())
+```
+
+#### JavaScript fetch
+
+```javascript
+async function getAlerts(token, { severity, disposition, page = 1, pageSize = 50 } = {}) {
+  const params = new URLSearchParams({ page, page_size: pageSize });
+  if (severity) params.set('severity', severity);
+  if (disposition) params.set('disposition', disposition);
+
+  const resp = await fetch(`http://localhost:8000/api/v1/alerts?${params}`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!resp.ok) throw new Error(`Get alerts failed: ${resp.status}`);
+  return resp.json();
+}
+
+const alerts = await getAlerts('your_token_here', { severity: 'High', pageSize: 20 });
+console.log(`High alerts: ${alerts.data.total}`);
 ```
 
 ### 3.2 获取告警详情
 
+#### curl
+
 ```bash
-#!/bin/bash
-# alert_detail_example.sh - 告警详情查询
-
-TOKEN="your_token_here"
-SOAR_API="http://localhost:8000"
 ALERT_ID="7b3f2a14-5c9e-4e3b-8f15-0d1a3e7b2c45"
-
-echo "=== 获取告警详情 ==="
 curl -s "${SOAR_API}/api/v1/alerts/${ALERT_ID}" \
   -H "Authorization: Bearer ${TOKEN}" | jq .
+```
+
+#### Python httpx
+
+```python
+async def get_alert_detail(token: str, alert_id: str) -> dict:
+    async with httpx.AsyncClient(base_url="http://localhost:8000") as client:
+        resp = await client.get(
+            f"/api/v1/alerts/{alert_id}",
+            headers={"Authorization": f"Bearer {token}"}
+        )
+        resp.raise_for_status()
+        return resp.json()
+```
+
+#### JavaScript fetch
+
+```javascript
+async function getAlertDetail(token, alertId) {
+  const resp = await fetch(
+    `http://localhost:8000/api/v1/alerts/${alertId}`,
+    { headers: { 'Authorization': `Bearer ${token}` } }
+  );
+  if (!resp.ok) throw new Error(`Get alert failed: ${resp.status}`);
+  return resp.json();
+}
 ```
 
 响应示例：
@@ -175,8 +399,7 @@ curl -s "${SOAR_API}/api/v1/alerts/${ALERT_ID}" \
     ],
     "raw_payload": {
       "alertId": "da637370718981685665_2007986469",
-      "severity": "High",
-      "...": "..."
+      "severity": "High"
     },
     "related_incident_id": "ecf2b1a8-3d4e-4a2b-9d1e-2f3b5c6a7d8e",
     "suggested_actions": [
@@ -442,11 +665,10 @@ curl -s "${SOAR_API}/api/v1/audit/export?format=json&start_ts=${START_TS}" \
 
 ### 8.1 Webhook 推送告警
 
+#### curl
+
 ```bash
 #!/bin/bash
-# ingest_example.sh - 告警采集示例
-
-TOKEN="your_token_here"
 SOAR_API="http://localhost:8000"
 
 echo "=== 推送 MDE 告警 ==="
@@ -479,6 +701,64 @@ curl -s -X POST "${SOAR_API}/api/v1/ingest/webhook/fortigate" \
     "action": "blocked",
     "timestamp": "2026-04-25T11:00:00Z"
   }' | jq .
+```
+
+#### Python httpx
+
+```python
+import asyncio
+import httpx
+
+async def ingest_alert(source: str, payload: dict) -> dict:
+    async with httpx.AsyncClient(base_url="http://localhost:8000", timeout=10.0) as client:
+        resp = await client.post(
+            f"/api/v1/ingest/webhook/{source}",
+            json=payload
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+async def main():
+    result = await ingest_alert("mde", {
+        "alertId": "test-001",
+        "machineId": "machine-001",
+        "severity": "High",
+        "category": "Malware",
+        "title": "Suspicious process detected",
+        "timestamp": "2026-04-25T10:30:00Z",
+        "src_ip": "192.168.1.100",
+        "hostname": "WORKSTATION-001"
+    })
+    print(f"Alert accepted: {result['data']['alert_id']}")
+
+asyncio.run(main())
+```
+
+#### JavaScript fetch
+
+```javascript
+async function ingestAlert(source, payload) {
+  const resp = await fetch(`http://localhost:8000/api/v1/ingest/webhook/${source}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!resp.ok) throw new Error(`Ingest failed: ${resp.status}`);
+  const data = await resp.json();
+  return data;
+}
+
+const result = await ingestAlert('mde', {
+  alertId: 'test-001',
+  machineId: 'machine-001',
+  severity: 'High',
+  category: 'Malware',
+  title: 'Suspicious process detected',
+  timestamp: '2026-04-25T10:30:00Z',
+  src_ip: '192.168.1.100',
+  hostname: 'WORKSTATION-001'
+});
+console.log(`Alert accepted: ${result.data.alert_id}`);
 ```
 
 响应示例：
@@ -872,6 +1152,230 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
+
+---
+
+## 14. 完整场景示例：从告警到处置
+
+> 场景：接收一条 MDE 钓鱼邮件告警 → 查询 → 申请审批 → 审批执行 → 审计记录
+
+### 14.1 Python httpx 完整脚本
+
+```python
+import asyncio
+import httpx
+
+SOAR_BASE = "http://localhost:8000"
+USERNAME = "admin"
+PASSWORD = "admin123"
+
+
+async def main():
+    async with httpx.AsyncClient(base_url=SOAR_BASE, timeout=30.0) as client:
+
+        # Step 1: 登录
+        login_resp = await client.post(
+            "/api/v1/auth/login",
+            json={"username": USERNAME, "password": PASSWORD}
+        )
+        login_resp.raise_for_status()
+        token = login_resp.json()["data"]["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        print(f"[1] 登录成功: {token[:20]}...")
+
+        # Step 2: 推送测试告警
+        ingest_resp = await client.post(
+            "/api/v1/ingest/webhook/mde",
+            json={
+                "alertId": "phish-test-001",
+                "machineId": "workstation-042",
+                "severity": "High",
+                "category": "Phishing",
+                "title": "Suspicious phishing email detected",
+                "timestamp": "2026-04-26T10:00:00Z",
+                "src_ip": "203.0.113.50",
+                "hostname": "WORKSTATION-042",
+                "username": "bob.chen"
+            }
+        )
+        ingest_resp.raise_for_status()
+        alert_id = ingest_resp.json()["data"]["alert_id"]
+        print(f"[2] 告警已接收: {alert_id}")
+
+        # Step 3: 查询告警列表，等待归一化（异步，间隔 2s 重试）
+        for attempt in range(5):
+            await asyncio.sleep(2)
+            alerts_resp = await client.get(
+                "/api/v1/alerts",
+                params={"page": 1, "page_size": 50},
+                headers=headers
+            )
+            alerts_resp.raise_for_status()
+            items = alerts_resp.json()["data"]["items"]
+            matched = [a for a in items if a["id"] == alert_id]
+            if matched:
+                alert = matched[0]
+                print(f"[3] 告警详情: severity={alert['severity']}, "
+                      f"disposition={alert['disposition']}")
+                break
+        else:
+            print("[3] 告警未归一化（2s 内未就绪）")
+
+        # Step 4: 查询关联事件
+        if alert.get("related_incident_id"):
+            incident_id = alert["related_incident_id"]
+            incident_resp = await client.get(
+                f"/api/v1/incidents/{incident_id}",
+                headers=headers
+            )
+            incident_resp.raise_for_status()
+            incident = incident_resp.json()["data"]
+            print(f"[4] 关联事件: severity={incident['severity']}, "
+                  f"status={incident['status']}")
+            if incident.get("pending_approvals"):
+                approval_id = incident["pending_approvals"][0]["id"]
+                # Step 5: 审批通过
+                approve_resp = await client.post(
+                    f"/api/v1/incidents/{incident_id}/approve",
+                    headers=headers,
+                    json={"approval_id": approval_id, "reason": "确认为钓鱼邮件"}
+                )
+                approve_resp.raise_for_status()
+                print(f"[5] 审批已提交: {approve_resp.json()['data']['status']}")
+
+        # Step 6: 验证执行历史
+        detail_resp = await client.get(
+            f"/api/v1/alerts/{alert_id}",
+            headers=headers
+        )
+        detail_resp.raise_for_status()
+        detail = detail_resp.json()["data"]
+        if detail.get("execution_history"):
+            exec_entry = detail["execution_history"][-1]
+            print(f"[6] 执行结果: status={exec_entry['status']}")
+
+        # Step 7: 查询审计日志
+        audit_resp = await client.get(
+            "/api/v1/audit/logs",
+            params={"page": 1, "page_size": 10},
+            headers=headers
+        )
+        audit_resp.raise_for_status()
+        audit_items = audit_resp.json()["data"]["items"]
+        soar_audit = [a for a in audit_items
+                       if a.get("action_type") in ("approve", "execute")]
+        print(f"[7] 审计记录数: {len(soar_audit)}")
+
+asyncio.run(main())
+```
+
+### 14.2 JavaScript 完整脚本（Node.js）
+
+```javascript
+class SOARClient {
+  constructor(baseUrl) {
+    this.baseUrl = baseUrl.replace(/\/$/, '');
+    this.token = null;
+  }
+
+  async login(username, password) {
+    const resp = await fetch(`${this.baseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    if (!resp.ok) throw new Error(`Login failed: ${resp.status}`);
+    const data = await resp.json();
+    this.token = data.data.access_token;
+  }
+
+  async api(method, path, body = null) {
+    const opts = {
+      method,
+      headers: { 'Authorization': `Bearer ${this.token}` }
+    };
+    if (body) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const resp = await fetch(`${this.baseUrl}${path}`, opts);
+    if (!resp.ok) throw new Error(`${method} ${path} failed: ${resp.status}`);
+    return resp.json();
+  }
+
+  async ingestAlert(source, payload) {
+    return this.api('POST', `/api/v1/ingest/webhook/${source}`, payload);
+  }
+
+  async getAlerts(params = {}) {
+    const qs = new URLSearchParams(params);
+    return this.api('GET', `/api/v1/alerts?${qs}`);
+  }
+
+  async getAlert(alertId) {
+    return this.api('GET', `/api/v1/alerts/${alertId}`);
+  }
+
+  async approve(incidentId, approvalId, reason) {
+    return this.api('POST', `/api/v1/incidents/${incidentId}/approve`, {
+      approval_id: approvalId, reason
+    });
+  }
+
+  async getAuditLogs(params = {}) {
+    const qs = new URLSearchParams(params);
+    return this.api('GET', `/api/v1/audit/logs?${qs}`);
+  }
+}
+
+async function main() {
+  const client = new SOARClient('http://localhost:8000');
+  await client.login('admin', 'admin123');
+  console.log('[1] Logged in');
+
+  // Step 2: Push alert
+  const ingest = await client.ingestAlert('mde', {
+    alertId: 'phish-test-001',
+    machineId: 'workstation-042',
+    severity: 'High',
+    category: 'Phishing',
+    title: 'Suspicious phishing email detected',
+    timestamp: '2026-04-26T10:00:00Z',
+    src_ip: '203.0.113.50',
+    hostname: 'WORKSTATION-042',
+    username: 'bob.chen'
+  });
+  console.log(`[2] Alert accepted: ${ingest.data.alert_id}`);
+
+  // Step 3: Wait for normalization, then get detail
+  await new Promise(r => setTimeout(r, 2000));
+  const alerts = await client.getAlerts({ page: 1, page_size: 50 });
+  const alert = alerts.data.items.find(a => a.id === ingest.data.alert_id);
+  if (alert) {
+    console.log(`[3] Alert: severity=${alert.severity}, disposition=${alert.disposition}`);
+  }
+
+  // Step 4: Approve if pending
+  if (alert?.related_incident_id) {
+    const detail = await client.getAlert(alert.id);
+    if (detail.data.pending_approvals?.length > 0) {
+      const approvalId = detail.data.pending_approvals[0].id;
+      const result = await client.approve(
+        alert.related_incident_id,
+        approvalId,
+        'Confirmed phishing, approve block'
+      );
+      console.log(`[4] Approved: ${result.data.status}`);
+    }
+  }
+
+  // Step 5: Check audit
+  const audit = await client.getAuditLogs({ page: 1, page_size: 10 });
+  console.log(`[5] Audit entries: ${audit.data.total}`);
+}
+
+main().catch(err => console.error('Error:', err.message));
 ```
 
 ---

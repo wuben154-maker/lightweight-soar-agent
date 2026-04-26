@@ -64,6 +64,7 @@ async function request(path, { method = 'GET', params, body, headers = {}, raw =
     if (window.ElMessage) ElMessage.error(`HTTP ${res.status}${tid ? ' · trace=' + tid : ''}`);
     throw Object.assign(new Error(`HTTP ${res.status}`), { trace_id: tid, status: res.status });
   }
+  if (res.status === 204) return null;
   return res;
 }
 
@@ -99,6 +100,18 @@ export const api = {
   },
 
   connectors: () => request('/connectors'),
+
+  // 用户管理
+  users: () => request('/users'),
+  createUser: (body) => request('/users', { method: 'POST', body }),
+  updateUser: (id, body) => request(`/users/${id}`, { method: 'PUT', body }),
+  deleteUser: (id) => request(`/users/${id}`, { method: 'DELETE' }),
+
+  // 系统配置
+  systemConfigs: () => request('/system-config'),
+  systemConfig: (key) => request(`/system-config/${key}`),
+  setSystemConfig: (key, body) => request(`/system-config/${key}`, { method: 'PUT', body }),
+  deleteSystemConfig: (key) => request(`/system-config/${key}`, { method: 'DELETE' }),
 
   wizardState: () => request('/config-wizard/state'),
   wizardStep: (step, body) => request(`/config-wizard/step/${step}`, { method: 'POST', body }),
