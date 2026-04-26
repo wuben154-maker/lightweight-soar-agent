@@ -3,6 +3,9 @@
 【部署Agent·部署与运维】
 默认 RATE_LIMIT_PER_MINUTE=100；超限返回 429 并带 Retry-After。
 未配置 Redis 时退回到进程内内存计数（单进程场景可用；多 worker 建议启用 Redis）。
+
+⚠️ 注意：RateLimitMiddleware / SecurityHeadersMiddleware 已迁移至 core/middleware.py
+本文件保留 RateLimitMiddleware 的 Redis 扩展点预留，供未来多进程场景使用。
 """
 
 from __future__ import annotations
@@ -36,23 +39,27 @@ class _MemoryBucket:
         return True, 0
 
 
+# ⚠️ 注意：RateLimitMiddleware 已迁移至 core/middleware.py
+# 本类作为 Redis 扩展点预留，未来多进程限流时使用
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
+    """预留：Redis 支持的限流中间件（当前使用 core.middleware 版本）。
+
+    未来可扩展为：
+    - 多 worker 共享 Redis 计数
+    - 分布式滑动窗口
+    - 更精细的限流策略（per-user / per-api-key）
+    """
+
     def __init__(self, app: Any, limit_per_minute: int | None = None) -> None:
         super().__init__(app)
         self.limit = int(limit_per_minute or os.getenv("RATE_LIMIT_PER_MINUTE", "100"))
         self._memory = _MemoryBucket(self.limit)
 
-    @staticmethod
-    def _client_ip(request: Request) -> str:
-        xff = request.headers.get("x-forwarded-for")
-        if xff:
-            return xff.split(",")[0].strip()
-        return request.client.host if request.client else "unknown"
-
     async def dispatch(self, request: Request, call_next):
         if request.url.path in _EXEMPT_PATHS:
             return await call_next(request)
-
         key = f"rl:{self._client_ip(request)}"
         allowed, retry = self._memory.hit(key, time.monotonic())
         if not allowed:
@@ -69,15 +76,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-RateLimit-Limit", str(self.limit))
         return response
 
-
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """补充安全响应头（Nginx 层缺失时兜底）。"""
-
-    async def dispatch(self, request: Request, call_next):
-        response: Response = await call_next(request)
-        h = response.headers
-        h.setdefault("X-Content-Type-Options", "nosniff")
-        h.setdefault("X-Frame-Options", "SAMEORIGIN")
-        h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-        return response
+    @staticmethod
+    def _client_ip(request: Request) -> str:
+        xff = request.headers.get("x-forwarded-for")
+        if xff:
+            return xff.split(",")[0].strip()
+        return request.client.host if request.client else "unknown"

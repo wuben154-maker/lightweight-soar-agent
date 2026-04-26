@@ -365,6 +365,26 @@ class RollbackRecordResponse(_BaseModel):
     reason: str = Field(default="", description="原因")
 
 
+class ImpactCheckResponse(_BaseModel):
+    """影响检查结果响应。"""
+
+    risk_level: str
+    affected_resources: list[str] = Field(default_factory=list)
+    reasons: list[str] = Field(default_factory=list)
+    recommendation: str = "proceed"
+
+
+class ApprovalTemplateResponse(_BaseModel):
+    """审批模板响应。"""
+
+    template_id: str
+    name: str
+    description: str = ""
+    action_types: list[str] = Field(default_factory=list)
+    auto_approve: bool = False
+    conditions: dict[str, Any] = Field(default_factory=dict)
+
+
 class ApprovalTask(_BaseModel):
     """审批任务。"""
 
@@ -436,29 +456,8 @@ class APIResponse(BaseModel, Generic[DataT]):
 
 # --------------------------------------------------------------------- #
 # 降噪模块专用类型（从 app/denoise/_tmp_schemas.py 迁移）
+# 已确认：仅 DenoiseNormalizedAlert 在 P4 阶段需要，其余复用 core/models.py 已有类型
 # --------------------------------------------------------------------- #
-class AssetImportanceEnum(str, Enum):
-    """资产重要性等级（降噪模块专用）。"""
-
-    CRITICAL = "Critical"
-    HIGH = "High"
-    MEDIUM = "Medium"
-    LOW = "Low"
-
-
-class DenoiseActionEnum(str, Enum):
-    """降噪处置动作类型（与 DenoiseDecisionEnum 语义不同）。
-
-    DenoiseDecisionEnum: 降噪决策（keep/suppress/aggregate）
-    DenoiseActionEnum: 处置动作（suppressed/queued/escalated/auto_remediated）
-    """
-
-    SUPPRESSED = "suppressed"
-    QUEUED = "queued"
-    ESCALATED = "escalated"
-    AUTO_REMEDIATED = "auto_remediated"
-
-
 class DenoiseNormalizedAlert(_BaseModel):
     """降噪引擎专用的归一化告警（字段比标准 NormalizedAlert 更丰富）。
 
@@ -498,154 +497,6 @@ class DenoiseNormalizedAlert(_BaseModel):
     raw_payload: dict[str, Any] = Field(default_factory=dict, description="原始负载")
 
 
-class RuleHit(_BaseModel):
-    """降噪规则命中记录，用于全链路留痕。"""
-
-    rule_id: str
-    rule_name: str
-    rule_type: str
-    reason: str
-    confidence: float = Field(ge=0.0, le=1.0)
-    metadata: dict[str, Any] = Field(default_factory=dict)
-
-
-class DenoiseResult(_BaseModel):
-    """降噪流水线结果（完整版，保留所有降噪引擎字段）。
-
-    与 DenoiseDecision 的区别：
-    - DenoiseDecision: 简化的决策结果（用于跨模块传输）
-    - DenoiseResult: 完整的流水线结果（降噪模块内部使用）
-    """
-
-    alert_id: str
-    trace_id: str = ""
-    action: DenoiseActionEnum
-    reason: str
-    matched_rules: list[RuleHit] = Field(default_factory=list)
-    confidence_score: float = Field(default=0.0, ge=0.0, le=1.0)
-    suggested_actions: list[str] = Field(default_factory=list)
-    dedupe_key: str = ""
-    correlation_key: str = ""
-    aggregated_into: str | None = Field(default=None, description="若被聚合，指向聚合批次ID")
-    severity_before: SeverityEnum = SeverityEnum.MEDIUM
-    severity_after: SeverityEnum = SeverityEnum.MEDIUM
-    processing_ms: float = 0.0
-    is_suppressed: bool = False
-
-
-class ApprovalRequest(_BaseModel):
-    """审批请求。"""
-
-    decision: ApprovalStatusEnum
-    approver: str
-    comment: str | None = None
-
-
-class BatchApprovalRequest(_BaseModel):
-    """批量审批请求。"""
-
-    approval_ids: list[str] = Field(..., max_length=50)
-    decision: ApprovalStatusEnum
-    approver: str
-    comment: str | None = None
-
-
-class ExecutionModeRequest(_BaseModel):
-    """执行模式切换请求。"""
-
-    mode: ExecutionModeEnum
-    operator: str
-
-
-class ApprovalTaskResponse(_BaseModel):
-    """审批任务响应（API 门面层）。
-
-    与 ApprovalTask 的区别：
-    - ApprovalTask: ORM 模型（数据库层）
-    - ApprovalTaskResponse: API 响应模型（门面层，字段更丰富）
-    """
-
-    approval_id: str = Field(default_factory=lambda: uuid4().hex)
-    incident_id: str
-    action_type: str
-    target: str
-    severity: SeverityEnum = SeverityEnum.MEDIUM
-    risk_level: str = "Low"
-    status: ApprovalStatusEnum = ApprovalStatusEnum.PENDING
-    requester: str = ""
-    approver: str | None = None
-    template_id: str | None = None
-    created_at: datetime = Field(default_factory=_utcnow)
-    timeout_at: datetime | None = None
-    decided_at: datetime | None = None
-    comment: str | None = None
-
-
-class BatchApprovalResult(_BaseModel):
-    """批量审批结果。"""
-
-    succeeded: list[str] = Field(default_factory=list)
-    failed: list[dict[str, str]] = Field(default_factory=list)
-
-
-class SuggestedActionResponse(_BaseModel):
-    """处置建议响应。"""
-
-    suggestion_id: str = Field(default_factory=lambda: uuid4().hex)
-    incident_id: str
-    action_type: str
-    target: str
-    severity: str
-    risk_level: str
-    reason: str = ""
-    created_at: datetime = Field(default_factory=_utcnow)
-
-
-class ExecutionResultResponse(_BaseModel):
-    """执行结果响应。"""
-
-    execution_id: str
-    action_id: str
-    action_type: str
-    status: str
-    message: str = ""
-    rollback_available: bool = False
-    attempts: int = 1
-
-
-class RollbackRecordResponse(_BaseModel):
-    """回滚记录响应。"""
-
-    rollback_id: str
-    execution_id: str
-    action_type: str
-    target: str
-    status: str
-    triggered_at: datetime
-    completed_at: datetime | None = None
-    reason: str = ""
-
-
-class ImpactCheckResponse(_BaseModel):
-    """影响检查结果响应。"""
-
-    risk_level: str
-    affected_resources: list[str] = Field(default_factory=list)
-    reasons: list[str] = Field(default_factory=list)
-    recommendation: str = "proceed"
-
-
-class ApprovalTemplateResponse(_BaseModel):
-    """审批模板响应。"""
-
-    template_id: str
-    name: str
-    description: str = ""
-    action_types: list[str] = Field(default_factory=list)
-    auto_approve: bool = False
-    conditions: dict[str, Any] = Field(default_factory=dict)
-
-
 __all__ = [
     "SeverityEnum",
     "DeviceTypeEnum",
@@ -679,4 +530,5 @@ __all__ = [
     "ApprovalTask",
     "AuditRecord",
     "APIResponse",
+    "DenoiseNormalizedAlert",
 ]
