@@ -113,12 +113,35 @@ def _init_ingest_service() -> None:
         _log.warning("ingest service init failed: %s", exc)
 
 
+def _init_response_service() -> None:
+    """Initialize ResponseService with singleton injection."""
+    try:
+        from app.response.service import ResponseService
+        from app.response.approval_service import ApprovalService
+        from app.response.dry_run import DryRunManager
+        from app.response.rollback_manager import RollbackManager
+        from app.response.router import set_singletons
+    except Exception as exc:
+        _log.info("response service bootstrap skipped: %s", exc)
+        return
+    try:
+        approval = ApprovalService()
+        dry_run = DryRunManager()
+        rollback = RollbackManager()
+        response = ResponseService()
+        set_singletons(approval, dry_run, rollback, response)
+        _log.info("response service initialized")
+    except Exception as exc:
+        _log.warning("response service init failed: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if os.getenv("APP_ENV", "production").lower() == "production":
         _run_alembic_upgrade()
     _init_data_dictionary()
     _init_ingest_service()
+    _init_response_service()
     if start_background_scheduler is not None:
         start_background_scheduler()
     try:
