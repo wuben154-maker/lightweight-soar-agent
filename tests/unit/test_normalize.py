@@ -615,3 +615,226 @@ def test_passthrough_adapter_preserves_canonical_payload() -> None:
     assert "vendor" in out
     assert a.get_unmapped_fields() == []
     assert "timestamp" in CORE_FIELDS
+
+
+# ---------------------------------------------------------------------------
+# PaloAltoAdapter tests
+# ---------------------------------------------------------------------------
+from app.normalize.adapters.paloalto import PaloAltoAdapter
+
+
+def test_paloalto_adapter_maps_core_fields() -> None:
+    raw = {
+        "source": "10.0.0.1",
+        "destination": "8.8.8.8",
+        "sport": 1234,
+        "dport": 443,
+        "proto": "tcp",
+        "action": "allow",
+        "threat_category": "malware",
+        "severity": "high",
+        "log_id": "PA-001",
+        "time": "2026-04-24T09:00:00Z",
+        "user": "alice",
+    }
+    a = PaloAltoAdapter()
+    assert a.can_handle(raw)
+    out = a.adapt(raw)
+    assert out["src_ip"] == "10.0.0.1"
+    assert out["dst_ip"] == "8.8.8.8"
+    assert out["src_port"] == 1234
+    assert out["dst_port"] == 443
+    assert out["action"] == "allow"
+    assert out["threat_category"] == "malware"
+    assert out["alert_id"] == "PA-001"
+    assert out["username"] == "alice"
+
+
+def test_paloalto_adapter_detects_by_vendor_string() -> None:
+    a = PaloAltoAdapter()
+    assert a.can_handle({"vendor": "Palo Alto Networks"}) is True
+    assert a.can_handle({"vendor": "pan-os"}) is True
+
+
+def test_paloalto_adapter_rejects_non_dict() -> None:
+    assert PaloAltoAdapter().can_handle(None) is False
+    assert PaloAltoAdapter().can_handle("x") is False
+
+
+# ---------------------------------------------------------------------------
+# CheckPointAdapter tests
+# ---------------------------------------------------------------------------
+from app.normalize.adapters.checkpoint import CheckPointAdapter
+
+
+def test_checkpoint_adapter_maps_core_fields() -> None:
+    raw = {
+        "src": "192.168.1.100",
+        "dst": "10.0.0.1",
+        "sport": 8080,
+        "dport": 80,
+        "proto": "tcp",
+        "action": "drop",
+        "cat": "virus",
+        "severity": "critical",
+        "log_id": "CP-002",
+        "time": "2026-04-24T09:00:00Z",
+        "user": "bob",
+    }
+    a = CheckPointAdapter()
+    assert a.can_handle(raw)
+    out = a.adapt(raw)
+    assert out["src_ip"] == "192.168.1.100"
+    assert out["dst_ip"] == "10.0.0.1"
+    assert out["src_port"] == 8080
+    assert out["dst_port"] == 80
+    assert out["action"] == "drop"
+    assert out["threat_category"] == "virus"
+    assert out["alert_id"] == "CP-002"
+
+
+def test_checkpoint_adapter_detects_by_vendor_string() -> None:
+    a = CheckPointAdapter()
+    assert a.can_handle({"vendor": "Check Point"}) is True
+    assert a.can_handle({"product": "Gaia"}) is True
+
+
+def test_checkpoint_adapter_rejects_non_dict() -> None:
+    assert CheckPointAdapter().can_handle(None) is False
+    assert CheckPointAdapter().can_handle(123) is False
+
+
+# ---------------------------------------------------------------------------
+# SyslogParser tests
+# ---------------------------------------------------------------------------
+from app.normalize.parsers.syslog import SyslogParser
+
+
+def test_syslog_parser_rfc5424() -> None:
+    parser = SyslogParser()
+    payload = {
+        "format": "rfc5424",
+        "hostname": "fw-01",
+        "app_name": "FortiGate",
+        "severity_num": 3,
+        "timestamp": "2026-04-24T09:00:00Z",
+        "message": "traffic blocked",
+    }
+    assert parser.can_parse(payload)
+    res = parser.parse(payload, source="syslog", raw_payload=payload)
+    assert res.ok
+    assert res.alert.device_type == "firewall"
+    assert res.alert.vendor == "generic/syslog"
+    assert res.alert.hostname == "fw-01"
+    assert res.alert.severity == "High"
+
+
+def test_syslog_parser_cef() -> None:
+    parser = SyslogParser()
+    payload = {
+        "format": "cef",
+        "vendor": "Fortinet",
+        "product": "FortiGate",
+        "signature_id": "CEF-001",
+        "name": "Blocked Traffic",
+        "severity": "5",
+        "hostname": "fw-02",
+        "extension": {
+            "src": "10.0.0.1",
+            "dst": "8.8.8.8",
+            "spt": 1234,
+            "dpt": 80,
+            "act": "deny",
+            "cat": "malware",
+        },
+    }
+    assert parser.can_parse(payload)
+    res = parser.parse(payload, source="fg-syslog", raw_payload=payload)
+    assert res.ok
+    assert res.alert.vendor == "Fortinet"
+    assert res.alert.original_alert_id == "CEF-001"
+    assert res.alert.src_ip == "10.0.0.1"
+    assert res.alert.dst_ip == "8.8.8.8"
+    assert res.alert.action == "deny"
+    assert res.alert.threat_category == "malware"
+
+
+def test_syslog_parser_rfc3164() -> None:
+    parser = SyslogParser()
+    payload = {
+        "format": "rfc3164",
+        "hostname": "linux-server",
+        "tag": "sshd",
+        "severity_num": 4,
+        "timestamp": "Apr 24 09:00:00",
+        "message": "Failed password",
+    }
+    assert parser.can_parse(payload)
+    res = parser.parse(payload, source="syslog", raw_payload=payload)
+    assert res.ok
+    assert res.alert.hostname == "linux-server"
+
+
+def test_syslog_parser_rejects_non_dict() -> None:
+    parser = SyslogParser()
+    res = parser.parse("not a dict", source="s", raw_payload=None)
+    assert res.alert.normalization_failed is True
+
+
+def test_syslog_parser_unknown_format_falls_back_to_hostname_check() -> None:
+    parser = SyslogParser()
+    # Unknown format but has hostname + message
+    payload = {"hostname": "srv", "message": "hello"}
+    assert parser.can_parse(payload) is True
+    res = parser.parse(payload, source="test", raw_payload=payload)
+    assert res.ok
+
+
+# ---------------------------------------------------------------------------
+# NormalizeService now has 4 adapters + SyslogParser
+# ---------------------------------------------------------------------------
+
+
+def test_normalize_service_has_paloalto_adapter() -> None:
+    svc = NormalizeService()
+    raw = {
+        "source": "10.0.0.1",
+        "destination": "8.8.8.8",
+        "action": "allow",
+        "proto": "tcp",
+        "time": "2026-04-24T09:00:00Z",
+    }
+    res = svc.normalize(raw, source="pan-webhook")
+    assert res.alert.vendor == "Palo Alto Networks"
+    assert res.alert.device_type.value == "firewall"
+
+
+def test_normalize_service_has_checkpoint_adapter() -> None:
+    svc = NormalizeService()
+    raw = {
+        "src": "192.168.1.1",
+        "dst": "10.0.0.1",
+        "action": "drop",
+        "proto": "tcp",
+        "time": "2026-04-24T09:00:00Z",
+    }
+    res = svc.normalize(raw, source="cp-syslog")
+    assert res.alert.vendor == "Check Point"
+    assert res.alert.device_type.value == "firewall"
+
+
+def test_normalize_service_syslog_parser_cef() -> None:
+    svc = NormalizeService()
+    raw = {
+        "format": "cef",
+        "vendor": "VendorX",
+        "signature_id": "SIG-1",
+        "name": "Test Alert",
+        "severity": "6",
+        "extension": {"src": "1.2.3.4", "dst": "5.6.7.8", "act": "blocked"},
+    }
+    res = svc.normalize(raw, source="fg-syslog")
+    assert res.alert.device_type.value == "firewall"
+    assert res.alert.vendor == "VendorX"
+    assert res.alert.src_ip == "1.2.3.4"
+    assert res.alert.action == "blocked"

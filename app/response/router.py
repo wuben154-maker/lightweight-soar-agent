@@ -171,21 +171,16 @@ async def list_suggested(
     return {"code": 200, "msg": "ok", "data": [s.model_dump(mode="json") for s in items]}
 
 
-class ExecuteActionRequest:
-    """动作执行请求（内部构造，不走 schema 避免循环依赖）。"""
-    def __init__(
-        self,
-        action_type: str,
-        target: str,
-        incident_id: str | None = None,
-        suggestion_id: str | None = None,
-        requester: str = "ui",
-    ):
-        self.action_type = action_type
-        self.target = target
-        self.incident_id = incident_id
-        self.suggestion_id = suggestion_id
-        self.requester = requester
+from pydantic import BaseModel
+
+
+class ExecuteActionRequest(BaseModel):
+    """动作执行请求。"""
+    action_type: str
+    target: str
+    incident_id: str | None = None
+    suggestion_id: str | None = None
+    requester: str = "ui"
 
 
 @router.post("/actions/execute")

@@ -93,6 +93,13 @@ class SyslogParser(BaseParser):
         protocol = self._extract_field(payload, fmt, ["proto", "protocol"])
         action = self._extract_field(payload, fmt, ["act", "action"])
 
+        # CEF-specific fields (initialized here to avoid UnboundLocalError)
+        vendor: str | None = None
+        rule_name: str | None = None
+        original_alert_id: str | None = None
+        threat_category: str | None = None
+        dst_domain: str | None = None
+
         if fmt == "cef":
             vendor = payload.get("vendor") or payload.get("product")
             rule_name = payload.get("name")
@@ -102,7 +109,7 @@ class SyslogParser(BaseParser):
                 src_ip = self._extract_cef_field(payload, "src")
             if dst_ip is None:
                 dst_ip = self._extract_cef_field(payload, "dst")
-            dst_domain: str | None = self._extract_cef_field(payload, "dhost")
+            dst_domain = self._extract_cef_field(payload, "dhost")
             if action is None:
                 action = self._extract_cef_field(payload, "act")
 

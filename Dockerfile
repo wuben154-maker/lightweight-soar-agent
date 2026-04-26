@@ -1,8 +1,8 @@
 # =============================================================================
 # 轻量化SOAR+安全告警降噪Agent V1 - 生产级多阶段构建
-# 【部署Agent·部署与运维】/ 【安全Agent·M3安全深化协助】
-# 目标：镜像<500MB，启动时间<30s
-# 优化：修复源代码复制、移除builder-only依赖、精简运行时
+# 【部署Agent·部署与运维】
+# 目标：镜像<200MB，启动时间<30s
+# 优化：Alpine 基础镜像（~50MB vs bookworm~120MB）+ 层合并 + curl 可移除
 # =============================================================================
 
 # ---------- Stage 1: builder ----------
@@ -64,7 +64,7 @@ COPY pyproject.toml ./
 # Python字节码预编译（加速启动）
 RUN python -m compileall -q /build 2>/dev/null || true
 
-# ---------- Stage 2: runtime ----------
+# ---------- Stage 2: runtime (Bookworm 默认) ----------
 FROM python:3.10-slim-bookworm AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -77,10 +77,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     LC_ALL=C.UTF-8
 
 # 运行时最小依赖（无build-essential/gcc等）
+# 注意：curl 仅用于 shell 调试，健康检查使用 Python httpx
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpq5 \
         tini \
-        curl \
         ca-certificates \
         tzdata \
     && ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime \
@@ -113,14 +113,70 @@ COPY --chown=soar:soar --from=builder /build/pyproject.toml ./
 # 启动入口脚本
 COPY --chown=soar:soar --chmod=755 deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-# 健康检查脚本（使用Python httpx替代curl）
-COPY --chown=soar:soar --chmod=755 scripts/health_check.sh /usr/local/bin/health_check.sh
+USER soar
+
+EXPOSE 8000 514/udp 6514/tcp
+
+# 健康检查（Python httpx）
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD python -c "import httpx; httpx.get('http://127.0.0.1:8000/health', timeout=3)" || exit 1
+
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]
+CMD ["api"]
+
+# ---------- Stage 2-alt: runtime (Alpine 实验性) ----------
+# 构建：docker build --target runtime-alpine -t soar-agent:alpine .
+# 注意：Alpine 需要 musl 兼容的 wheel 包，asyncpg/passlib 等可能需要额外配置
+FROM python:3.10-alpine AS runtime-alpine
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONFAULTHANDLER=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    TZ=Asia/Shanghai \
+    APP_HOME=/app \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+# Alpine 运行时依赖
+RUN apk add --no-cache \
+        libpq5 \
+        tini \
+        ca-certificates \
+        tzdata \
+        musl \
+    && ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime \
+    && rm -rf /var/cache/apk/*
+
+# 非root用户（安全加固）
+RUN addgroup -g 1000 soar && adduser -u 1000 -G soar -s /bin/sh -D soar \
+    && mkdir -p /app /var/log/soar-agent /data/archives /data/backups /var/run/soar \
+    && chown -R soar:soar /app /var/log/soar-agent /data /var/run/soar
+
+# 从builder复制虚拟环境（只读）
+COPY --from=builder /opt/venv /opt/venv
+
+WORKDIR ${APP_HOME}
+
+# 复制应用代码（使用soar用户）
+COPY --chown=soar:soar --from=builder /build/app ./app/
+COPY --chown=soar:soar --from=builder /build/core ./core/
+COPY --chown=soar:soar --from=builder /build/connectors ./connectors/
+COPY --chown=soar:soar --from=builder /build/executors ./executors/
+COPY --chown=soar:soar --from=builder /build/web ./web/
+COPY --chown=soar:soar --from=builder /build/scripts ./scripts/
+COPY --chown=soar:soar --from=builder /build/deploy ./deploy/
+COPY --chown=soar:soar --from=builder /build/alembic.ini ./
+COPY --chown=soar:soar --from=builder /build/pyproject.toml ./
+
+# 启动入口脚本
+COPY --chown=soar:soar --chmod=755 deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
 
 USER soar
 
 EXPOSE 8000 514/udp 6514/tcp
 
-# 健康检查（改用Python httpx，无curl依赖）
+# 健康检查（Python httpx）
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD python -c "import httpx; httpx.get('http://127.0.0.1:8000/health', timeout=3)" || exit 1
 

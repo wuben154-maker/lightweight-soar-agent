@@ -18,8 +18,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.normalize.adapters.base import BaseAdapter, PassThroughAdapter
+from app.normalize.adapters.checkpoint import CheckPointAdapter
 from app.normalize.adapters.fortigate import FortiGateAdapter
 from app.normalize.adapters.mde import MDEAdapter
+from app.normalize.adapters.paloalto import PaloAltoAdapter
 from app.normalize.field_mapper import (
     DeviceType,
     NormalizedAlert,
@@ -54,6 +56,8 @@ class NormalizeService:
         self._adapters: list[BaseAdapter] = adapters or [
             MDEAdapter(),
             FortiGateAdapter(),
+            PaloAltoAdapter(),
+            CheckPointAdapter(),
         ]
         self._fallback = PassThroughAdapter()
         self._parsers: list[BaseParser] = parsers or [
