@@ -9,6 +9,7 @@ export const NAV = [
   { path: '/audit', name: '处置审计', feature: null },
   { path: '/connectors', name: '连接器状态', feature: null },
   { path: '/users', name: '用户管理', feature: 'user_mgmt' },
+  { path: '/sys-config', name: '系统配置', feature: 'sys_config' },
   { path: '/rule-debug', name: '规则调试', feature: 'debug_tools' },
   { path: '/wizard', name: '配置向导', feature: 'wizard' },
 ];

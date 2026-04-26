@@ -1,0 +1,150 @@
+# Field Mapping Configuration — 采集归一化模块
+#
+# 每个 adapter 的 FIELD_MAP 声明式配置，支持运行时覆盖硬编码。
+# 路径通过 SOAR_FIELD_MAPPING_PATH 环境变量注入，默认使用本文件。
+#
+# 格式说明：
+#   adapters:
+#     <vendor_key>:           # 与 BaseAdapter.vendor 值一致
+#       device_type: <str>    # edr / firewall / windows_event / syslog
+#       field_map:            # {源字段: 目标字段}
+#         <source_key>: <target_key>
+#         ...
+
+adapters:
+  Microsoft Defender for Endpoint:
+    device_type: edr
+    field_map:
+      alertId: alert_id
+      id: alert_id
+      machineId: hostname
+      computerDnsName: hostname
+      severity: severity
+      category: threat_category
+      threatName: rule_name
+      detectionSource: rule_name
+      userName: username
+      userPrincipalName: username
+      processName: process_name
+      fileName: process_name
+      filePath: file_path
+      commandLine: command_line
+      alertCreationTime: timestamp
+      firstEventTime: timestamp
+      eventTime: timestamp
+      remoteUrl: dst_domain
+      url: dst_domain
+      confidence: confidence
+
+  Fortinet FortiGate:
+    device_type: firewall
+    field_map:
+      src: src_ip
+      srcip: src_ip
+      dst: dst_ip
+      dstip: dst_ip
+      dstname: dst_domain
+      hostname: hostname
+      devname: hostname
+      srcport: src_port
+      dstport: dst_port
+      proto: protocol
+      act: action
+      action: action
+      cat: threat_category
+      category: threat_category
+      severity: severity
+      level: severity
+      logid: alert_id
+      eventtime: timestamp
+      time: timestamp
+      date: timestamp
+      user: username
+
+  Palo Alto Networks:
+    device_type: firewall
+    field_map:
+      source: src_ip
+      src: src_ip
+      srcip: src_ip
+      destination: dst_ip
+      dst: dst_ip
+      dstip: dst_ip
+      hostname: hostname
+      host: hostname
+      source_port: src_port
+      spt: src_port
+      sport: src_port
+      destination_port: dst_port
+      dpt: dst_port
+      dport: dst_port
+      protocol: protocol
+      proto: protocol
+      action: action
+      act: action
+      threat_category: threat_category
+      cat: threat_category
+      category: threat_category
+      severity: severity
+      severity_num: severity
+      alert_id: alert_id
+      log_id: alert_id
+      time: timestamp
+      timestamp: timestamp
+      datetime: timestamp
+      user: username
+      username: username
+      src_user: username
+      dst_user: target_account
+      app: process_name
+      application: process_name
+      url: dst_domain
+      domain: dst_domain
+      file: file_path
+      filename: file_path
+      rule: rule_name
+      rule_name: rule_name
+      policy: rule_name
+
+  Check Point:
+    device_type: firewall
+    field_map:
+      src: src_ip
+      srcip: src_ip
+      source: src_ip
+      dst: dst_ip
+      dstip: dst_ip
+      destination: dst_ip
+      hostname: hostname
+      origin: hostname
+      sport: src_port
+      src_port: src_port
+      srcport: src_port
+      dport: dst_port
+      dst_port: dst_port
+      dstport: dst_port
+      proto: protocol
+      protocol: protocol
+      action: action
+      act: action
+      threat_category: threat_category
+      cat: threat_category
+      severity: severity
+      level: severity
+      log_id: alert_id
+      id: alert_id
+      time: timestamp
+      timestamp: timestamp
+      user: username
+      username: username
+      src_user: username
+      dst_user: target_account
+      rule: rule_name
+      rule_name: rule_name
+      policy: rule_name
+      product: vendor
+      vendor: vendor
+
+  generic:
+    device_type: unknown
+    field_map: {}

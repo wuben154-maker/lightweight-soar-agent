@@ -47,12 +47,20 @@ logger = get_logger("normalize.service")
 class NormalizeService:
     """Pluggable adapter + parser registry with a simple ``handle`` entry-point."""
 
+    # Ensure YAML config is loaded exactly once per process
+    _yaml_loaded: bool = False
+
     def __init__(
         self,
         adapters: list[BaseAdapter] | None = None,
         parsers: list[BaseParser] | None = None,
         sink: Callable[[NormalizedAlert], Awaitable[None]] | None = None,
     ) -> None:
+        # Load YAML field mapping config once (before adapter instantiation)
+        if not NormalizeService._yaml_loaded:
+            BaseAdapter.load_from_yaml(None)  # checks SOAR_FIELD_MAPPING_PATH env var
+            NormalizeService._yaml_loaded = True
+
         self._adapters: list[BaseAdapter] = adapters or [
             MDEAdapter(),
             FortiGateAdapter(),

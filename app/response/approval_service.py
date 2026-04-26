@@ -6,6 +6,10 @@
 - 自动审批规则：同类低风险事件连续 3 次人工通过后自动降级为自动审批
 - 超时 24 小时自动拒绝
 - 审批决策不可撤销
+
+P0-4: 所有状态变更同时写入 DB（approval_tasks 表），内存仅作缓存层。
+
+【处置Agent·自动化处置】
 """
 
 from __future__ import annotations
@@ -14,9 +18,16 @@ import builtins
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Callable
 
 from app.audit.schemas import AuditActionType
 from app.audit.service import AuditService
+from app.response._dao import (
+    create_approval_task,
+    get_approval_task,
+    list_approval_tasks as _db_list_approval_tasks,
+    update_approval_task,
+)
 from core.models import (
     ApprovalStatusEnum,
     ApprovalTaskResponse,
@@ -25,6 +36,9 @@ from core.models import (
     SeverityEnum,
 )
 from executors.base import Action, ActionType
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 APPROVAL_TIMEOUT_HOURS = 24
 AUTO_APPROVE_THRESHOLD = 3
@@ -81,8 +95,14 @@ class _AutoRuleKey:
 
 
 class ApprovalService:
-    def __init__(self, audit: AuditService, timeout_hours: int = APPROVAL_TIMEOUT_HOURS) -> None:
+    def __init__(
+        self,
+        audit: AuditService,
+        session_factory: Callable[[], "AsyncSession"] | None = None,
+        timeout_hours: int = APPROVAL_TIMEOUT_HOURS,
+    ) -> None:
         self.audit = audit
+        self._session_factory = session_factory
         self.timeout = timedelta(hours=timeout_hours)
         self._tasks: dict[str, ApprovalTaskResponse] = {}
         self._templates: list[ApprovalTemplateResponse] = list(DEFAULT_TEMPLATES)
@@ -90,7 +110,7 @@ class ApprovalService:
         self._approval_streaks: dict[tuple[str, str], int] = {}
         self._auto_approved_rules: set[tuple[str, str]] = set()
 
-    # ── 模板 ──
+    # ── 模板 ────────────────────────────────────────────────────────────
 
     def list_templates(self) -> builtins.list[ApprovalTemplateResponse]:
         return list(self._templates)
@@ -104,7 +124,21 @@ class ApprovalService:
     def is_auto_approved(self, action_type: str, risk_level: str) -> bool:
         return (action_type, risk_level) in self._auto_approved_rules
 
-    # ── 生成 ──
+    # ── 初始化加载（P0-4：启动时从 DB 填充缓存）────────────────────────
+
+    async def reload_from_db(self) -> None:
+        """从数据库加载所有 pending 审批任务填充内存缓存。"""
+        if self._session_factory is None:
+            return
+        from core.db import session_scope
+
+        async with session_scope() as session:
+            rows = await _db_list_approval_tasks(session, limit=1000)
+            for row in rows:
+                task = self._orm_to_response(row)
+                self._tasks[task.approval_id] = task
+
+    # ── 生成 ────────────────────────────────────────────────────────────
 
     async def create_task(
         self,
@@ -113,8 +147,44 @@ class ApprovalService:
         severity: SeverityEnum = SeverityEnum.MEDIUM,
     ) -> ApprovalTaskResponse:
         template = self.match_template(action.action_type.value)
+        timeout_at = datetime.utcnow() + self.timeout
+        approval_id = uuid.uuid4().hex
+
+        # P0-4: 优先写 DB，DB 写入成功后再更新内存缓存
+        if self._session_factory is not None:
+            from core.db import session_scope
+
+            async with session_scope() as session:
+                await create_approval_task(
+                    session,
+                    approval_id=approval_id,
+                    incident_id=uuid.UUID(action.incident_id) if action.incident_id else uuid.uuid4(),
+                    action_id=uuid.uuid4(),
+                    action_type=action.action_type.value,
+                    target=action.target,
+                    severity=severity.value,
+                    risk_level=risk_level,
+                    requester=action.requester or "",
+                    template_id=template.template_id if template else None,
+                    timeout_at=timeout_at,
+                )
+
+        # 写入审计日志
+        await self.audit.write(
+            action_type=AuditActionType.APPROVAL_REQUEST,
+            incident_id=action.incident_id or "",
+            requester=action.requester or "",
+            trace_id=action.trace_id,
+            extra={
+                "approval_id": approval_id,
+                "action_type": action.action_type.value,
+                "target": action.target,
+                "risk_level": risk_level,
+            },
+        )
+
         task = ApprovalTaskResponse(
-            approval_id=uuid.uuid4().hex,
+            approval_id=approval_id,
             incident_id=action.incident_id or "",
             action_type=action.action_type.value,
             target=action.target,
@@ -123,24 +193,12 @@ class ApprovalService:
             status=ApprovalStatusEnum.PENDING,
             requester=action.requester or "",
             template_id=template.template_id if template else None,
-            timeout_at=datetime.utcnow() + self.timeout,
+            timeout_at=timeout_at,
         )
         self._tasks[task.approval_id] = task
-        await self.audit.write(
-            action_type=AuditActionType.APPROVAL_REQUEST,
-            incident_id=task.incident_id,
-            requester=task.requester,
-            trace_id=action.trace_id,
-            extra={
-                "approval_id": task.approval_id,
-                "action_type": task.action_type,
-                "target": task.target,
-                "risk_level": risk_level,
-            },
-        )
         return task
 
-    # ── 决策 ──
+    # ── 决策 ────────────────────────────────────────────────────────────
 
     async def decide(
         self,
@@ -158,14 +216,42 @@ class ApprovalService:
         if task.status != ApprovalStatusEnum.PENDING:
             raise ValueError(f"approval {approval_id} already decided: {task.status}")
         if task.timeout_at and datetime.utcnow() > task.timeout_at:
+            # 更新内存状态
             task.status = ApprovalStatusEnum.EXPIRED
             task.decided_at = datetime.utcnow()
+            # 更新 DB
+            if self._session_factory is not None:
+                from core.db import session_scope
+
+                async with session_scope() as session:
+                    await update_approval_task(
+                        session,
+                        approval_id,
+                        status=ApprovalStatusEnum.EXPIRED.value,
+                        resolved_at=datetime.utcnow(),
+                    )
             raise ValueError(f"approval {approval_id} has expired")
 
+        resolved_at = datetime.utcnow()
+        # P0-4: 更新 DB
+        if self._session_factory is not None:
+            from core.db import session_scope
+
+            async with session_scope() as session:
+                await update_approval_task(
+                    session,
+                    approval_id,
+                    status=decision.value,
+                    approver=approver,
+                    comment=comment,
+                    resolved_at=resolved_at,
+                )
+
+        # 更新内存缓存
         task.status = decision
         task.approver = approver
         task.comment = comment
-        task.decided_at = datetime.utcnow()
+        task.decided_at = resolved_at
 
         await self.audit.write(
             action_type=AuditActionType.APPROVAL_DECISION,
@@ -212,12 +298,12 @@ class ApprovalService:
                 result.failed.append({"approval_id": aid, "reason": str(e)})
         return result
 
-    # ── 超时扫描 ──
+    # ── 超时扫描 ───────────────────────────────────────────────────────
 
     async def expire_overdue(self) -> builtins.list[str]:
         now = datetime.utcnow()
         expired: list[str] = []
-        for task in self._tasks.values():
+        for task in list(self._tasks.values()):
             if (
                 task.status == ApprovalStatusEnum.PENDING
                 and task.timeout_at
@@ -225,6 +311,17 @@ class ApprovalService:
             ):
                 task.status = ApprovalStatusEnum.EXPIRED
                 task.decided_at = now
+                # P0-4: 更新 DB
+                if self._session_factory is not None:
+                    from core.db import session_scope
+
+                    async with session_scope() as session:
+                        await update_approval_task(
+                            session,
+                            task.approval_id,
+                            status=ApprovalStatusEnum.EXPIRED.value,
+                            resolved_at=now,
+                        )
                 expired.append(task.approval_id)
                 await self.audit.write(
                     action_type=AuditActionType.APPROVAL_DECISION,
@@ -235,13 +332,55 @@ class ApprovalService:
                 )
         return expired
 
-    # ── 查询 ──
+    # ── 查询 ───────────────────────────────────────────────────────────
 
     def get(self, approval_id: str) -> ApprovalTaskResponse | None:
         return self._tasks.get(approval_id)
 
-    def list(self, status: ApprovalStatus | None = None) -> builtins.list[ApprovalTaskResponse]:
+    def list(
+        self, status: "ApprovalStatusEnum | None" = None
+    ) -> builtins.list[ApprovalTaskResponse]:
         items = list(self._tasks.values())
         if status:
             items = [t for t in items if t.status == status]
         return sorted(items, key=lambda t: t.created_at, reverse=True)
+
+    # ── ORM → Pydantic 转换 ────────────────────────────────────────────
+
+    @staticmethod
+    def _orm_to_response(row: "ApprovalTaskORM") -> ApprovalTaskResponse:
+        """将 ORM 行对象转换为 Pydantic 响应模型。"""
+        # Import ORM here to avoid circular imports
+        from core.models import SeverityEnum
+
+        try:
+            sev = SeverityEnum(row.severity)
+        except ValueError:
+            sev = SeverityEnum.MEDIUM
+        try:
+            sts = ApprovalStatusEnum(row.status)
+        except ValueError:
+            sts = ApprovalStatusEnum.PENDING
+
+        return ApprovalTaskResponse(
+            approval_id=row.approval_id,
+            incident_id=str(row.incident_id),
+            action_type=row.action_type,
+            target=row.target,
+            severity=sev,
+            risk_level=row.risk_level,
+            status=sts,
+            requester=row.requester,
+            approver=row.approver,
+            template_id=row.template_id,
+            created_at=row.created_at,
+            timeout_at=row.timeout_at,
+            decided_at=row.resolved_at,
+            comment=row.comment,
+        )
+
+
+# ---------------------------------------------------------------------------
+# 类型别名，方便外部引用
+# ---------------------------------------------------------------------------
+from core.schemas import ApprovalTaskORM  # noqa: E402, F401

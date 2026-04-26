@@ -16,6 +16,7 @@ from . import (
     dashboard,
     debug_tools,
     incidents,
+    system_config,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -30,3 +31,4 @@ api_router.include_router(connectors.router)
 api_router.include_router(ingest_router)
 api_router.include_router(config_wizard.router)
 api_router.include_router(debug_tools.router)
+api_router.include_router(system_config.router)

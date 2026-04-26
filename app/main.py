@@ -113,8 +113,12 @@ def _init_ingest_service() -> None:
         _log.warning("ingest service init failed: %s", exc)
 
 
-def _init_response_service() -> None:
-    """Initialize ResponseService with singleton injection."""
+async def _init_response_service() -> None:
+    """Initialize ResponseService with singleton injection and DB session factory.
+
+    P0-4: ApprovalService and RollbackManager receive the DB session factory
+    so their state survives service restarts.
+    """
     try:
         from app.response.service import ResponseService
         from app.response.approval_service import ApprovalService
@@ -125,11 +129,45 @@ def _init_response_service() -> None:
         _log.info("response service bootstrap skipped: %s", exc)
         return
     try:
-        approval = ApprovalService()
+        from core.db import get_sessionmaker
+
+        session_factory = get_sessionmaker
+    except Exception as exc:
+        _log.warning("database session factory unavailable: %s", exc)
+        session_factory = None
+
+    try:
+        from executors import build_default_registry
+
+        registry = build_default_registry()
+        approval = ApprovalService(audit=get_audit_service(), session_factory=session_factory)
         dry_run = DryRunManager()
-        rollback = RollbackManager()
-        response = ResponseService()
+        rollback = RollbackManager(
+            registry=registry,
+            audit=get_audit_service(),
+            session_factory=session_factory,
+        )
+        response = ResponseService(
+            registry=registry,
+            audit=get_audit_service(),
+            approval=approval,
+            rollback=rollback,
+            dry_run=dry_run,
+        )
         set_singletons(approval, dry_run, rollback, response)
+
+        # P0-4: 启动时从 DB 恢复审批任务与回滚候选项的内存缓存
+        if session_factory is not None:
+            try:
+                await approval.reload_from_db()
+                await rollback.reload_from_db()
+                _log.info(
+                    "response service reloaded %d approval tasks from DB",
+                    len(approval.list()),
+                )
+            except Exception as exc_reload:
+                _log.warning("response service DB reload failed: %s", exc_reload)
+
         _log.info("response service initialized")
     except Exception as exc:
         _log.warning("response service init failed: %s", exc)
@@ -141,7 +179,7 @@ async def lifespan(app: FastAPI):
         _run_alembic_upgrade()
     _init_data_dictionary()
     _init_ingest_service()
-    _init_response_service()
+    await _init_response_service()
     if start_background_scheduler is not None:
         start_background_scheduler()
     try:

@@ -838,3 +838,116 @@ def test_normalize_service_syslog_parser_cef() -> None:
     assert res.alert.vendor == "VendorX"
     assert res.alert.src_ip == "1.2.3.4"
     assert res.alert.action == "blocked"
+
+
+# ---------------------------------------------------------------------------
+# YAML field mapping tests
+# ---------------------------------------------------------------------------
+
+
+def test_base_adapter_load_from_yaml_file_not_found_is_silent() -> None:
+    from app.normalize.adapters.base import BaseAdapter
+
+    # Should not raise even if file doesn't exist
+    BaseAdapter.load_from_yaml("/nonexistent/path/field_mapping.yaml")
+    BaseAdapter.reset_yaml_mappings()
+
+
+def test_base_adapter_load_from_yaml_updates_field_map() -> None:
+    from app.normalize.adapters.base import BaseAdapter
+    import tempfile, os
+
+    # Create a temp YAML with custom field map for MDE
+    yaml_content = """
+adapters:
+  Microsoft Defender for Endpoint:
+    device_type: edr
+    field_map:
+      customField: alert_id
+      customHost: hostname
+"""
+    with tempfile.NamedTemporaryFile(
+        suffix=".yaml", mode="w", delete=False, encoding="utf-8"
+    ) as f:
+        f.write(yaml_content)
+        tmp_path = f.name
+
+    try:
+        BaseAdapter.reset_yaml_mappings()
+        BaseAdapter.load_from_yaml(tmp_path)
+
+        # Reload normalize service to pick up YAML
+        from app.normalize.service import NormalizeService
+
+        svc = NormalizeService()
+        # Valid MDE payload with custom field that should map via YAML
+        raw = {
+            "customField": "CUST-001",
+            "customHost": "custom-host",
+            "processName": "malware.exe",
+            "severity": "High",
+            "alertCreationTime": "2026-04-24T08:00:00Z",
+        }
+        res = svc.normalize(raw, source="test-yaml")
+        assert res.ok
+        assert res.alert.original_alert_id == "CUST-001"
+        assert res.alert.hostname == "custom-host"
+    finally:
+        os.unlink(tmp_path)
+        BaseAdapter.reset_yaml_mappings()
+
+
+def test_yaml_field_map_merges_with_hardcoded() -> None:
+    from app.normalize.adapters.base import BaseAdapter
+    import tempfile, os
+
+    yaml_content = """
+adapters:
+  Microsoft Defender for Endpoint:
+    device_type: edr
+    field_map:
+      newField: username
+"""
+    with tempfile.NamedTemporaryFile(
+        suffix=".yaml", mode="w", delete=False, encoding="utf-8"
+    ) as f:
+        f.write(yaml_content)
+        tmp_path = f.name
+
+    try:
+        BaseAdapter.reset_yaml_mappings()
+        BaseAdapter.load_from_yaml(tmp_path)
+
+        adapter = MDEAdapter()
+        raw = {"alertId": "X", "newField": "alice"}
+        out = adapter.adapt(raw)
+        # YAML field should be merged with hardcoded
+        assert out["alert_id"] == "X"
+        assert out["username"] == "alice"
+    finally:
+        os.unlink(tmp_path)
+        BaseAdapter.reset_yaml_mappings()
+
+
+def test_yaml_load_skips_without_yaml_lib() -> None:
+    from app.normalize.adapters.base import BaseAdapter
+    import sys
+
+    # Ensure yaml not present
+    saved = None
+    if "yaml" in sys.modules:
+        saved = sys.modules.pop("yaml")
+    try:
+        BaseAdapter.reset_yaml_mappings()
+        BaseAdapter.load_from_yaml("/fake/path.yaml")  # should not raise
+    finally:
+        if saved is not None:
+            sys.modules["yaml"] = saved
+        BaseAdapter.reset_yaml_mappings()
+
+
+def test_reset_yaml_clears_all_mappings() -> None:
+    from app.normalize.adapters.base import BaseAdapter, _YAML_FIELD_MAPS
+
+    BaseAdapter.reset_yaml_mappings()
+    assert len(_YAML_FIELD_MAPS) == 0
