@@ -857,7 +857,7 @@ def test_base_adapter_load_from_yaml_updates_field_map() -> None:
     from app.normalize.adapters.base import BaseAdapter
     import tempfile, os
 
-    # Create a temp YAML with custom field map for MDE
+    # Create a temp YAML that adds customField mapping to MDE
     yaml_content = """
 adapters:
   Microsoft Defender for Endpoint:
@@ -880,18 +880,20 @@ adapters:
         from app.normalize.service import NormalizeService
 
         svc = NormalizeService()
-        # Valid MDE payload with custom field that should map via YAML
+        # Valid MDE payload that triggers MDEAdapter.can_handle=true,
+        # plus custom fields that YAML maps
         raw = {
-            "customField": "CUST-001",
-            "customHost": "custom-host",
-            "processName": "malware.exe",
+            "alertId": "AL-STD",         # standard MDE field → can_handle=true
+            "machineId": "host-std",      # standard MDE field
             "severity": "High",
             "alertCreationTime": "2026-04-24T08:00:00Z",
+            "customField": "CUST-001",   # YAML field → alert_id
+            "customHost": "custom-host", # YAML field → hostname
         }
         res = svc.normalize(raw, source="test-yaml")
         assert res.ok
-        assert res.alert.original_alert_id == "CUST-001"
-        assert res.alert.hostname == "custom-host"
+        assert res.alert.original_alert_id == "CUST-001"  # YAML override
+        assert res.alert.hostname == "custom-host"        # YAML override
     finally:
         os.unlink(tmp_path)
         BaseAdapter.reset_yaml_mappings()
