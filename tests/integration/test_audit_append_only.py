@@ -15,6 +15,8 @@ Run with: pytest tests/integration/test_audit_append_only.py -v
 
 from __future__ import annotations
 
+import os
+import socket
 import uuid
 from datetime import datetime, timezone
 
@@ -28,9 +30,25 @@ from core.schemas import AuditLogORM
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 
-@pytest.fixture(scope="module")
+def _pg_available() -> bool:
+    url = os.environ.get("DATABASE_URL", "")
+    if not url or "localhost" not in url:
+        return False
+    try:
+        host = url.split("@")[1].split(":")[0]
+        port = int(url.split(":")[-1].split("/")[0])
+        with socket.create_connection((host, port), timeout=1):
+            return True
+    except Exception:
+        return False
+
+
+_pg_skip = pytest.mark.skipif(not _pg_available(), reason="requires live PostgreSQL")
+
+
+@pytest.fixture
 async def pg_engine():
-    """Real PostgreSQL engine for trigger testing."""
+    """Real PostgreSQL engine for trigger testing (function-scoped for pytest-asyncio compat)."""
     engine = get_engine()
     yield engine
     # No disposal here - let the app lifecycle handle it
@@ -54,6 +72,7 @@ async def audit_record_id():
     return record_id
 
 
+@_pg_skip
 class TestAuditLogsAppendOnly:
     """Verify audit_logs table is append-only (R5 requirement)."""
 

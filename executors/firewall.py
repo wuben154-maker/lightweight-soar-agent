@@ -303,6 +303,9 @@ class FirewallBlockExecutor(BaseExecutor):
         risk = RiskLevel.LOW
         rec = ImpactRecommendation.PROCEED
 
+        sev_order = {"Low": 0, "Medium": 1, "High": 2, "Critical": 3}
+        sev_val = sev_order.get(action.severity, 0)
+
         if ip in self.whitelist:
             reasons.append(f"{ip} 在业务白名单中")
             risk = RiskLevel.HIGH
@@ -312,8 +315,10 @@ class FirewallBlockExecutor(BaseExecutor):
             ip_obj = ipaddress.ip_address(ip)
             if ip_obj.is_private:
                 reasons.append(f"{ip} 属于内部网段 (RFC1918)")
-                # 内部IP封禁风险高，默认需要人工审批
-                if risk != RiskLevel.HIGH:
+                if sev_val >= 2:
+                    risk = RiskLevel.CRITICAL
+                    rec = ImpactRecommendation.REVIEW
+                elif risk != RiskLevel.HIGH:
                     risk = RiskLevel.HIGH
                     rec = ImpactRecommendation.REVIEW
         except ValueError:
@@ -330,6 +335,11 @@ class FirewallBlockExecutor(BaseExecutor):
             if risk == RiskLevel.LOW:
                 risk = RiskLevel.MEDIUM
                 rec = ImpactRecommendation.REVIEW
+
+        # Factor in severity for non-private targets
+        if risk == RiskLevel.LOW and sev_val >= 2:
+            risk = RiskLevel.MEDIUM
+            rec = ImpactRecommendation.REVIEW
 
         return ImpactAssessment(
             risk_level=risk,

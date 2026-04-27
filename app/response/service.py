@@ -112,6 +112,20 @@ class ResponseService:
         if needs_approval and not auto_approved:
             severity_enum = _to_severity(action.severity)
             task = await self.approval.create_task(action, impact.risk_level.value, severity_enum)
+            await self.audit.write(
+                action_type=AuditActionType.APPROVAL_REQUEST,
+                incident_id=action.incident_id,
+                requester=action.requester,
+                trace_id=action.trace_id,
+                execution_result="pending",
+                extra={
+                    "approval_id": task.approval_id,
+                    "action_type": action.action_type.value,
+                    "target": action.target,
+                    "risk_level": impact.risk_level.value,
+                    "severity": action.severity,
+                },
+            )
             return {"status": "pending_approval", "approval": task, "impact": impact}
 
         # 4) 试运行模式

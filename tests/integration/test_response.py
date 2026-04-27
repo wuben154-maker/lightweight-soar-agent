@@ -619,7 +619,7 @@ class TestResponseIntegration:
     # ── 19. 执行器超时重试 ─────────────────────────────────────────────────────
 
     @pytest.mark.asyncio
-    async def test_executor_timeout_retries(self, response_stack):
+    async def test_executor_timeout_retries(self, response_stack, monkeypatch):
         """执行器超时正确重试并最终失败."""
         stack = response_stack
 
@@ -636,6 +636,14 @@ class TestResponseIntegration:
         executor.max_attempts = 2
 
         from executors.base import ExecutionStatus
+
+        # Patch asyncio.wait_for to immediately timeout (no-op client has no delay)
+        import asyncio
+
+        async def _immediate_timeout(coro, timeout):
+            raise asyncio.TimeoutError(f"simulated timeout after {timeout}s")
+
+        monkeypatch.setattr(asyncio, "wait_for", _immediate_timeout)
 
         result = await executor.execute(action, {})
         # 超时应该是 TIMEOUT 或 FAILURE

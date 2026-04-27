@@ -18,9 +18,9 @@ Lightweight SOAR (Security Orchestration, Automation and Response) platform for 
 ```bash
 # Environment setup
 docker compose -f docker-compose.dev.yml up -d db redis    # Start PostgreSQL + Redis
-python -m venv .venv && source .venv/bin/activate         # Create & activate venv
+python -m venv .venv && source .venv/bin/activate         # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"                                    # Install dependencies
-cp .env.example .env && # Edit .env with DATABASE_URL, REDIS_URL, JWT_SECRET_KEY
+cp .env.example .env                                       # Edit .env with DATABASE_URL, REDIS_URL, JWT_SECRET_KEY
 alembic upgrade head                                       # Run migrations
 
 # Run services (from project root)
@@ -59,19 +59,22 @@ External alerts → connectors/ → app.ingest → app.normalize → app.denoise
 ```
 
 ### Core Modules
-- **core/**: Config, db (async SQLAlchemy), schemas (12 ORM tables), models (Pydantic), auth, logging, metrics, middleware
-- **app/**: Ingest, normalize, denoise, incident, response, audit, api (business logic layer)
+- **core/**: Config (pydantic-settings), db (async SQLAlchemy), schemas (12 ORM tables), models (Pydantic), auth, logging, metrics, middleware
+- **app/**: Ingest, normalize, denoise (5-stage pipeline), incident, response (approval + dispatch + rollback), audit, api (business logic layer)
 - **connectors/**: Alert source adapters (webhook, syslog, vendor-specific parsers)
-- **executors/**: Response actions (firewall, EDR, notification, webhook)
-- **web/**: Static HTML/JS frontend (Element Plus via CDN)
+- **executors/**: Response actions (firewall, EDR, notification, webhook); discovery via registry pattern
+- **web/**: Static HTML/JS frontend with Element Plus via CDN (Nginx-served)
 - **deploy/**: Docker configs, postgres init, nginx, healthcheck
 
 ### Key Design Patterns
-1. **Async-first**: SQLAlchemy 2.0 async, httpx async client
+1. **Async-first**: SQLAlchemy 2.0 async + httpx async client
 2. **Pydantic v2**: All data models for validation
-3. **Registry pattern**: `@register_executor` / `@register_adapter` decorators
+3. **Registry pattern**: `@register_executor` / `@register_adapter` decorators for executor and adapter discovery
 4. **Middleware stack**: TraceId → SecurityHeaders → RateLimit → Prometheus → CORS
-5. **Append-only audit**: `audit_logs` table protected by DB trigger
+5. **Append-only audit**: `audit_logs` table protected by DB trigger (no UPDATE/DELETE/TRUNCATE allowed)
+
+### Denoise 5-Stage Pipeline
+`app/denoise/engine.py` implements: whitelist → dedup → aggregation → noise suppression → severity recalculation
 
 ## Engineering Rules
 
@@ -86,6 +89,7 @@ External alerts → connectors/ → app.ingest → app.normalize → app.denoise
 
 ### API Contract
 - Response format: `{"code": 200, "msg": "success", "data": {...}, "trace_id": "uuid"}`
+- Code conventions: 200=success, 400=bad request, 401=unauthorized, 403=forbidden, 404=not found, 500=server error
 - All routes under `/api/v1/`
 - Auth: Bearer JWT (exempt: `/health`, `/ready`, `/metrics`, `/api/v1/auth/login`)
 - RBAC: `admin` (full) vs `analyst` (read-only + execute approved)
@@ -93,8 +97,8 @@ External alerts → connectors/ → app.ingest → app.normalize → app.denoise
 ### Security & Compliance
 - All response actions logged to `audit_logs` (append-only, trigger-protected)
 - High-risk actions (IP ban, account disable, process kill) require impact assessment
-- Auto-rollback mandatory
-- Dry-run default for first deployment
+- Auto-rollback mandatory when enabled
+- Dry-run default (`SOAR_DRY_RUN=true`)
 - No plaintext credentials in config/code
 
 ### Quality Gates (before merge)

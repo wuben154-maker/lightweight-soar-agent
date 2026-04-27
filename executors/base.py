@@ -33,6 +33,7 @@ class RiskLevel(str, Enum):
     LOW = "Low"
     MEDIUM = "Medium"
     HIGH = "High"
+    CRITICAL = "Critical"
 
 
 class ExecutionStatus(str, Enum):

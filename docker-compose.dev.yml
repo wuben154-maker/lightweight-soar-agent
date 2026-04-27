@@ -21,5 +21,24 @@ services:
     command: ["api", "--reload"]
 
   db:
+    image: postgres:15-alpine
+    container_name: soar-postgres
+    environment:
+      POSTGRES_USER: soar
+      POSTGRES_PASSWORD: soar123  # 与你的 .env 保持一致
+      POSTGRES_DB: soar_db
     ports:
-      - "5432:5432"
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: soar-redis
+    ports:
+      - "6380:6379"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

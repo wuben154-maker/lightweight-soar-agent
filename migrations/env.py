@@ -27,6 +27,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# 加载 .env 文件（如果存在），确保 DATABASE_URL / SOAR_DB_DSN 可用
+_dotenv_path = ROOT / ".env"
+if _dotenv_path.exists():
+    from dotenv import load_dotenv
+    load_dotenv(_dotenv_path)
+
 from core.schemas import Base  # noqa: E402
 
 config = context.config
