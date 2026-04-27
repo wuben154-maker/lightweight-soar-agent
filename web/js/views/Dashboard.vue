@@ -49,7 +49,7 @@
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted, nextTick } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { api, fmt } from '/static/js/api.js';
 
 let trendChart = null;

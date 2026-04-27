@@ -19,7 +19,7 @@
 </template>
 
 <script>
-import { ref } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+import { ref } from 'vue';
 import { api } from '/static/js/api.js';
 import { auth } from '/static/js/auth.js';
 

@@ -68,15 +68,15 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
-import { useRoute } from 'https://unpkg.com/vue-router@3/dist/vue-router.esm-browser.js';
+import { ref, onMounted, getCurrentInstance } from 'vue';
 import { api, fmt } from '/static/js/api.js';
 import ResponseActions from '/static/js/views/ResponseActions.vue';
 
 export default {
   components: { ResponseActions },
   setup() {
-    const route = useRoute();
+    const { proxy } = getCurrentInstance();
+    const route = proxy.$route;
     const alert = ref(null);
     const loading = ref(false);
 

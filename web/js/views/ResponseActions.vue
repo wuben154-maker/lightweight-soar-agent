@@ -84,7 +84,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+import { ref, computed, onMounted } from 'vue';
 import { api, fmt } from '/static/js/api.js';
 import { auth } from '/static/js/auth.js';
 

@@ -64,7 +64,7 @@
 </template>
 
 <script>
-import { ref, reactive, onMounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+import { ref, reactive, onMounted } from 'vue';
 import { api } from '/static/js/api.js';
 
 export default {

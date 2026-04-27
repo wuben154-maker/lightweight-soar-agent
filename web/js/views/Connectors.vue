@@ -26,7 +26,7 @@
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { api, fmt } from '/static/js/api.js';
 
 export default {

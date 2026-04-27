@@ -28,8 +28,8 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000   # API server with aut
 python -m connectors.syslog                                 # Syslog collector (separate terminal)
 
 # Testing
-pytest tests/unit/test_denoise.py                           # Single test file
-pytest tests/integration/                                   # Integration tests only
+pytest tests/unit/ tests/integration/ -v                    # Full test suite
+pytest tests/unit/test_denoise.py -v                        # Single test file
 pytest --cov=app --cov=core --cov-report=term-missing      # With coverage report
 # Coverage: ≥80% overall, ≥90% for denoise/response/audit
 
@@ -63,7 +63,7 @@ External alerts → connectors/ → app.ingest → app.normalize → app.denoise
 - **app/**: Ingest, normalize, denoise (5-stage pipeline), incident, response (approval + dispatch + rollback), audit, api (business logic layer)
 - **connectors/**: Alert source adapters (webhook, syslog, vendor-specific parsers)
 - **executors/**: Response actions (firewall, EDR, notification, webhook); discovery via registry pattern
-- **web/**: Static HTML/JS frontend with Element Plus via CDN (Nginx-served)
+- **web/**: Vue.js 3 + Element Plus frontend (build-based, not CDN), served by Nginx
 - **deploy/**: Docker configs, postgres init, nginx, healthcheck
 
 ### Key Design Patterns

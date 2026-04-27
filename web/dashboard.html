@@ -7,13 +7,23 @@
   <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
   <link rel="stylesheet" href="/static/css/style.css" />
   <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "vue": "https://unpkg.com/vue@3/dist/vue.esm-browser.js",
+      "vue-router": "https://unpkg.com/vue-router@3/dist/vue-router.esm.browser.js",
+      "element-plus": "https://unpkg.com/element-plus@2.13.7/dist/index.full.mjs",
+      "element-plus/dist/locale/zh-cn": "https://unpkg.com/element-plus@2.13.7/dist/locale/zh-cn.mjs"
+    }
+  }
+  </script>
 </head>
 <body>
 <div id="app"></div>
 <script type="module">
-  import { createApp, ref, onMounted, onUnmounted, nextTick } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
-  import ElementPlus from 'https://unpkg.com/element-plus/dist/index.full.mjs';
-  import zhCn from 'https://unpkg.com/element-plus/dist/locale/zh-cn.mjs';
+  import { createApp, ref, onMounted, onUnmounted, nextTick } from 'vue';
+  import ElementPlus from 'element-plus';
+  import zhCn from 'element-plus/dist/locale/zh-cn';
   import { api, fmt } from '/static/js/api.js';
   import { installLayout } from '/static/js/shell.js';
   import { auth } from '/static/js/auth.js';

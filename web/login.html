@@ -13,14 +13,24 @@
       box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
     .login-card h1 { margin:0 0 24px; text-align:center; font-size:20px; }
   </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "vue": "https://unpkg.com/vue@3/dist/vue.esm-browser.js",
+      "vue-router": "https://unpkg.com/vue-router@3/dist/vue-router.esm.browser.js",
+      "element-plus": "https://unpkg.com/element-plus@2.13.7/dist/index.full.mjs",
+      "element-plus/dist/locale/zh-cn": "https://unpkg.com/element-plus@2.13.7/dist/locale/zh-cn.mjs"
+    }
+  }
+  </script>
 </head>
 <body>
 <div id="app"></div>
 
 <script type="module">
-  import { createApp } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
-  import ElementPlus from 'https://unpkg.com/element-plus/dist/index.full.mjs';
-  import zhCn from 'https://unpkg.com/element-plus/dist/locale/zh-cn.mjs';
+  import { createApp } from 'vue';
+  import ElementPlus, { ElMessage } from 'element-plus';
+  import zhCn from 'element-plus/dist/locale/zh-cn';
   import { api } from '/static/js/api.js';
   import { auth } from '/static/js/auth.js';
 

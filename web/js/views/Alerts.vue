@@ -53,13 +53,13 @@
 </template>
 
 <script>
-import { ref, reactive, onMounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
-import { useRouter } from 'https://unpkg.com/vue-router@3/dist/vue-router.esm-browser.js';
+import { ref, reactive, onMounted, getCurrentInstance } from 'vue';
 import { api, fmt } from '/static/js/api.js';
 
 export default {
   setup() {
-    const router = useRouter();
+    const { proxy } = getCurrentInstance();
+    const router = proxy.$router;
     const rows = ref([]);
     const total = ref(0);
     const loading = ref(false);
